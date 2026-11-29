@@ -517,6 +517,7 @@ a.trabalho:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
 .pasta-campanha{font-family:var(--manuscrita);font-size:1.25rem;color:var(--rosa);line-height:1.1;margin-top:.15em}
 .pasta-frente .perfil-ver{padding-top:10px}
 .pasta:focus-visible{outline:3px solid var(--dourado);outline-offset:6px;border-radius:18px}
+.pasta-perfil{text-decoration:none}
 /* pasta aberta */
 .pasta-aberta{
   /* a largura acompanha o número de colunas (definido pelo JS para todas as linhas ficarem iguais) */
@@ -856,7 +857,7 @@ a.tocar-video{display:block}
    ========================================================= */
 @media (max-width:600px){
   /* perfis do UGC Canvas: 3 por linha */
-  .perfis-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .perfis-grade{display:grid;grid-template-columns:repeat(var(--colunas-cel,3),1fr);gap:10px}
   .perfis-grade > li{min-width:0}
   .perfil{padding:14px 6px 12px;border-radius:16px;border-width:1px}
   .perfil::before{inset:4px;border-radius:12px}
@@ -1455,7 +1456,9 @@ const PERFIS_CANVAS = [
       { print: 'encerradas/waledita/31-1mil.jpg', youtube: 'UZKYnUZrLhU', views: 31100 },
       { print: 'encerradas/waledita/20-2mil.jpg', youtube: 'aNRx0y_GSf4', views: 20200 }
     ] },
-  { perfil: '@datingbywal',         persona: 'Relacionamento',          link: 'https://www.instagram.com/datingbywal/',         foto: 'perfis/datingbywal.jpg' },
+  /* campanha PURE encerrada, mas o perfil fica no ar por contrato: sem vídeos, o cartão abre o perfil */
+  { perfil: '@datingbywal',         persona: 'Relacionamento',          link: 'https://www.instagram.com/datingbywal/',         foto: 'perfis/datingbywal.jpg',
+    encerrada: true, campanha: 'PURE' },
   { perfil: '@wal.sentiments',      persona: 'Espiritualidade',         link: 'https://www.instagram.com/wal.sentiments/',      foto: 'perfis/wal.sentiments.jpg' },
   /* perfil de estudos: na época da campanha se chamava @estudandocomwal (hoje é @perfilportfoliougc) */
   { perfil: '@estudandocomwal', persona: 'Estudos', link: 'https://www.instagram.com/perfilportfoliougc/', foto: 'perfis/perfilportfoliougc.jpg',
@@ -1470,6 +1473,7 @@ const PERFIS_CANVAS = [
     ] },
   { perfil: '@wal.estuda',          persona: 'Estudos',                 link: 'https://www.instagram.com/wal.estuda/',          foto: 'perfis/wal.estuda.jpg' },
   { perfil: '@wal.achados',         persona: 'Achadinhos e promoções',  link: 'https://www.instagram.com/wal.achados/',         foto: 'perfis/wal.achados.jpg' },
+  { perfil: '@walcreator',          persona: 'Edição',                  link: 'https://www.instagram.com/walcreator/',          foto: 'perfis/walcreator.jpg', campanha: 'Picsart' },
   /* Jobstep: campanha curta, sem views e sem prints (as capas vêm do YouTube) */
   { perfil: '@eu.walmm', persona: 'Carreiras e currículo', link: 'https://www.instagram.com/eu.walmm/', foto: 'perfis/eu.walmm.jpg',
     encerrada: true, campanha: 'Jobstep', verPerfil: false,
@@ -1765,8 +1769,15 @@ const DEPOIMENTOS = [
 
   /* ---------- UGC Canvas: perfis ---------- */
   const setaPerfil = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  /* número de colunas que deixa todas as linhas com a mesma quantidade (até "max");
+     se não der (ex.: 5 ou 7), usa o máximo */
+  const colunasIguais = (n, max) => {
+    for (let c = Math.min(max, n); c >= 2; c--) if (n % c === 0) return c;
+    return Math.min(max, n);
+  };
   const perfisAtivos = PERFIS_CANVAS.filter((p) => !p.encerrada);
-  const perfisEncerrados = PERFIS_CANVAS.filter((p) => p.encerrada && p.videos && p.videos.length);
+  $('#perfis-grade').style.setProperty('--colunas-cel', colunasIguais(perfisAtivos.length, 3));
+  const perfisEncerrados = PERFIS_CANVAS.filter((p) => p.encerrada);
   $('#perfis-grade').innerHTML = perfisAtivos.map((p, i) => {
     const externo = p.link && p.link !== '#';
     const inicial = p.perfil.replace('@', '').charAt(0).toUpperCase();
@@ -1777,6 +1788,7 @@ const DEPOIMENTOS = [
         <span class="perfil-foto" aria-hidden="true">${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : esc(inicial)}</span>
         <span class="tag">${esc(p.persona)}</span>
         <h3>${esc(p.perfil).replace(/\./g, '.<wbr>')}</h3>
+        ${p.campanha ? `<span class="pasta-campanha">${esc(p.campanha)}</span>` : ''}
         <span class="perfil-ver">Ver perfil ${setaPerfil}</span>
       </a>
     </li>`;
@@ -1797,19 +1809,29 @@ const DEPOIMENTOS = [
     ['#titulo-encerradas', '.intro-encerradas', '#pastas-grade'].forEach((s) => { $(s).hidden = true; });
   }
   $('#pastas-grade').innerHTML = perfisEncerrados.map((p, i) => {
-    const capas = ordenaVideos(p.videos).slice(0, 3);
-    return `
-    <li class="revelar" style="--atraso:${(i % 3) * 0.1}s">
-      <button type="button" class="pasta" data-pasta="${PERFIS_CANVAS.indexOf(p)}"
-              aria-label="Abrir a pasta da campanha ${esc(p.campanha || '')} no perfil ${esc(p.perfil)}, ${p.videos.length} vídeos">
-        <span class="pasta-capas" aria-hidden="true">${capas.map((v) => imgCapaVideo(v)).join('')}</span>
+    const temVideos = p.videos && p.videos.length;
+    const frente = `
         <span class="pasta-frente">
           <span class="perfil-foto" aria-hidden="true">${fotoPerfil(p)}</span>
           <span class="tag">${esc(p.persona)}</span>
           <strong>${esc(p.perfil).replace(/\./g, '.<wbr>')}</strong>
           ${p.campanha ? `<span class="pasta-campanha">${esc(p.campanha)}</span>` : ''}
-          <span class="perfil-ver">${p.videos.length} vídeos ${setaPerfil}</span>
-        </span>
+          <span class="perfil-ver">${temVideos ? `${p.videos.length} vídeos` : 'Ver perfil'} ${setaPerfil}</span>
+        </span>`;
+    /* sem vídeos (perfil que segue no ar): a pasta leva direto para o perfil */
+    if (!temVideos) return `
+    <li class="revelar" style="--atraso:${(i % 3) * 0.1}s">
+      <a class="pasta pasta-perfil" href="${esc(p.link)}" target="_blank" rel="noopener"
+         aria-label="Ver o perfil ${esc(p.perfil)}, campanha ${esc(p.campanha || '')} encerrada">
+        <span class="pasta-capas" aria-hidden="true"></span>${frente}
+      </a>
+    </li>`;
+    const capas = ordenaVideos(p.videos).slice(0, 3);
+    return `
+    <li class="revelar" style="--atraso:${(i % 3) * 0.1}s">
+      <button type="button" class="pasta" data-pasta="${PERFIS_CANVAS.indexOf(p)}"
+              aria-label="Abrir a pasta da campanha ${esc(p.campanha || '')} no perfil ${esc(p.perfil)}, ${p.videos.length} vídeos">
+        <span class="pasta-capas" aria-hidden="true">${capas.map((v) => imgCapaVideo(v)).join('')}</span>${frente}
       </button>
     </li>`;
   }).join('');
@@ -1903,14 +1925,10 @@ const DEPOIMENTOS = [
     const partes = [p.persona, p.campanha ? `campanha ${p.campanha}` : '', 'encerrada'].filter(Boolean);
     $('.pasta-aberta-sub', pastaAberta).innerHTML = esc(partes.join(' · '))
       + (p.verPerfil && p.link ? ` · <a href="${esc(p.link)}" target="_blank" rel="noopener">ver perfil</a>` : '');
-    /* colunas: o maior número (até 4 no computador, 3 no celular) que deixa todas as linhas
-       com a mesma quantidade de vídeos. Ex.: 6 vídeos = 3 e 3; 8 vídeos = 4 e 4 (2 por linha no celular). */
-    const colunas = (n, max) => {
-      for (let c = Math.min(max, n); c >= 2; c--) if (n % c === 0) return c;
-      return Math.min(max, n);
-    };
-    pastaAberta.style.setProperty('--colunas-pc', colunas(p.videos.length, 4));
-    pastaAberta.style.setProperty('--colunas-cel', colunas(p.videos.length, 3));
+    /* colunas: até 4 no computador e 3 no celular, com todas as linhas iguais.
+       Ex.: 6 vídeos = 3 e 3; 8 vídeos = 4 e 4 (2 por linha no celular). */
+    pastaAberta.style.setProperty('--colunas-pc', colunasIguais(p.videos.length, 4));
+    pastaAberta.style.setProperty('--colunas-cel', colunasIguais(p.videos.length, 3));
     listaPasta.innerHTML = ordenaVideos(p.videos).map((v, i) => `
       <li>
         <div class="pasta-video">
@@ -1925,7 +1943,7 @@ const DEPOIMENTOS = [
     if (typeof pastaAberta.showModal === 'function') pastaAberta.showModal();
   };
   $('#pastas-grade').addEventListener('click', (e) => {
-    const botao = e.target.closest('.pasta');
+    const botao = e.target.closest('.pasta[data-pasta]');
     if (botao) abrePasta(PERFIS_CANVAS[Number(botao.dataset.pasta)]);
   });
   listaPasta.addEventListener('click', (e) => {
