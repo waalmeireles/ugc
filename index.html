@@ -519,7 +519,8 @@ a.trabalho:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
 .pasta:focus-visible{outline:3px solid var(--dourado);outline-offset:6px;border-radius:18px}
 /* pasta aberta */
 .pasta-aberta{
-  width:min(980px,94vw);max-height:90vh;padding:0;border:1.5px solid var(--rosa);border-radius:24px;
+  /* a largura acompanha o número de colunas (definido pelo JS para todas as linhas ficarem iguais) */
+  width:min(calc(var(--colunas-pc,4) * 230px + 60px),94vw);max-height:90vh;padding:0;border:1.5px solid var(--rosa);border-radius:24px;
   background:var(--creme-claro);color:var(--tinta);overflow:auto;
 }
 .pasta-aberta::backdrop{background:rgba(43,30,22,.82)}
@@ -537,7 +538,7 @@ a.trabalho:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
 }
 .fechar-pasta:focus-visible{outline:3px solid var(--dourado);outline-offset:2px}
 .pasta-aberta-dica{margin:16px 20px 0;font-size:.85rem;color:var(--tinta-suave)}
-.pasta-videos{list-style:none;margin:0;padding:14px 20px 24px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.pasta-videos{list-style:none;margin:0;padding:14px 20px 24px;display:grid;grid-template-columns:repeat(var(--colunas-pc,4),1fr);gap:18px}
 .pasta-video{position:relative;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:var(--verde-escuro);box-shadow:var(--sombra)}
 .pasta-video button{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;cursor:var(--cursor-mao)}
 .pasta-video button img{display:block;width:100%;height:100%;object-fit:cover}
@@ -546,10 +547,15 @@ a.trabalho:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
 .pasta-video-views{display:block;text-align:center;margin-top:8px;font-family:var(--serifa);font-weight:600;font-size:1.25rem;color:var(--rosa)}
 .pasta-video-views small{font-family:var(--manuscrita);font-weight:400;font-size:1.05rem;color:var(--verde)}
 @media (max-width:760px){
-  .pasta-videos{grid-template-columns:repeat(2,1fr);gap:14px;padding:12px 14px 20px}
+  .pasta-videos{grid-template-columns:repeat(var(--colunas-cel,2),1fr);gap:12px;padding:12px 14px 20px}
   .pasta-aberta{width:96vw;max-height:92vh;border-radius:20px}
   .pasta-aberta-topo{padding:14px}
   .pasta-aberta-dica{margin:12px 14px 0}
+  .pasta-video{border-radius:10px}
+  .pasta-video .icone-play{width:44px;height:44px}
+  .pasta-video .icone-play svg{width:20px;height:20px;margin-left:3px}
+  .pasta-video-views{font-size:1rem;margin-top:6px;line-height:1.15}
+  .pasta-video-views small{display:block;font-size:.9rem}
 }
 .cabeca-videos-canvas{text-align:center;margin:clamp(56px,8vw,88px) 0 32px}
 .cabeca-videos-canvas.primeira{margin-top:0}
@@ -1897,6 +1903,14 @@ const DEPOIMENTOS = [
     const partes = [p.persona, p.campanha ? `campanha ${p.campanha}` : '', 'encerrada'].filter(Boolean);
     $('.pasta-aberta-sub', pastaAberta).innerHTML = esc(partes.join(' · '))
       + (p.verPerfil && p.link ? ` · <a href="${esc(p.link)}" target="_blank" rel="noopener">ver perfil</a>` : '');
+    /* colunas: o maior número (até 4 no computador, 3 no celular) que deixa todas as linhas
+       com a mesma quantidade de vídeos. Ex.: 6 vídeos = 3 e 3; 8 vídeos = 4 e 4 (2 por linha no celular). */
+    const colunas = (n, max) => {
+      for (let c = Math.min(max, n); c >= 2; c--) if (n % c === 0) return c;
+      return Math.min(max, n);
+    };
+    pastaAberta.style.setProperty('--colunas-pc', colunas(p.videos.length, 4));
+    pastaAberta.style.setProperty('--colunas-cel', colunas(p.videos.length, 3));
     listaPasta.innerHTML = ordenaVideos(p.videos).map((v, i) => `
       <li>
         <div class="pasta-video">
