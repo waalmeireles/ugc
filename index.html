@@ -951,6 +951,45 @@ a.tocar-video{display:block}
   .flutuante{transform:rotate(var(--giro))}
   .contato-cidade{display:block;text-align:center;margin:16px 0 0;font-size:.85rem;color:var(--tinta-suave)}
 }
+/* =========================================================
+   CELULAR: mural dos perfis do UGC Canvas
+   ativos = fotinhos tipo polaroid presas com tachinha, 4 por linha;
+   encerrados = pastas mais baixas, 2 por linha
+   ========================================================= */
+@media (max-width:600px){
+  .perfis-grade{gap:18px 8px;padding-top:8px}
+  .perfil{
+    padding:5px 5px 8px;border-radius:3px;border:1px solid rgba(210,105,30,.55);
+    background:var(--creme-claro);box-shadow:var(--sombra);
+  }
+  .perfil::before{display:none}
+  .perfil::after{ /* tachinha */
+    content:"";position:absolute;top:-6px;left:50%;width:12px;height:12px;border-radius:50%;transform:translateX(-50%);
+    background:radial-gradient(circle at 35% 35%,#f0a46b,var(--rosa) 55%,#9c4a12);box-shadow:0 2px 3px rgba(0,0,0,.35);
+  }
+  #perfis-grade > li:nth-child(4n+1) .perfil{transform:rotate(-2.5deg)}
+  #perfis-grade > li:nth-child(4n+2) .perfil{transform:rotate(1.8deg)}
+  #perfis-grade > li:nth-child(4n+3) .perfil{transform:rotate(-1.2deg)}
+  #perfis-grade > li:nth-child(4n+4) .perfil{transform:rotate(2.4deg)}
+  .perfil .perfil-foto{width:100%;height:auto;aspect-ratio:1;border-radius:2px;box-shadow:none;margin:0 0 6px}
+  .perfil .tag{border:0;padding:0;margin:0 0 1px;font-size:.45rem;letter-spacing:.06em;color:var(--rosa)}
+  .perfil h3{font-size:.62rem;line-height:1.2}
+  .perfil .pasta-campanha{font-size:.8rem;margin-top:0}
+  .perfil .perfil-ver{display:none}
+
+  .pastas-grade{gap:22px 10px}
+  .pasta{padding-top:44px}
+  .pasta-capas{height:70px}
+  .pasta-capas img{width:26%}
+  .pasta-frente{padding:10px 6px 8px}
+  .pasta-frente::before{top:-12px;height:12px}
+  .pasta-frente .perfil-foto{width:38px;height:38px;margin-top:-28px;margin-bottom:4px;box-shadow:0 0 0 2px var(--creme-claro),0 0 0 3px var(--rosa)}
+  .pasta-frente .tag{display:none}
+  .pasta-frente strong{font-size:.74rem}
+  .pasta-frente .pasta-campanha{font-size:.92rem}
+  .pasta-frente .perfil-ver{font-size:.66rem;padding-top:2px}
+  #titulo-encerradas{margin-top:34px}
+}
 @media (max-width:600px) and (prefers-reduced-motion:no-preference){
   .flutuante{animation:flutua 4s ease-in-out infinite}
   .canto-2{animation-delay:-1s}
@@ -1776,7 +1815,7 @@ const DEPOIMENTOS = [
     return Math.min(max, n);
   };
   const perfisAtivos = PERFIS_CANVAS.filter((p) => !p.encerrada);
-  $('#perfis-grade').style.setProperty('--colunas-cel', colunasIguais(perfisAtivos.length, 3));
+  $('#perfis-grade').style.setProperty('--colunas-cel', colunasIguais(perfisAtivos.length, 4));
   const perfisEncerrados = PERFIS_CANVAS.filter((p) => p.encerrada);
   $('#perfis-grade').innerHTML = perfisAtivos.map((p, i) => {
     const externo = p.link && p.link !== '#';
