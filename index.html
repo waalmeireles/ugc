@@ -480,6 +480,77 @@ a.trabalho:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
 }
 .perfil-ver svg{width:16px;height:16px;transition:transform .25s ease}
 .perfil:hover .perfil-ver svg{transform:translateX(4px)}
+/* títulos "Campanhas ativas" e "Campanhas encerradas" (mesma pílula dos nichos) */
+.titulo-campanhas{margin-bottom:20px}
+#titulo-encerradas{margin-top:clamp(44px,6vw,64px);margin-bottom:8px}
+.intro-encerradas{margin:0 0 24px;color:var(--tinta-suave);font-size:.95rem}
+/* pastas das campanhas encerradas: os prints aparecem saindo de dentro da pasta */
+.pastas-grade{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:28px 24px}
+.pastas-grade > li{flex:0 1 260px}
+.pasta{
+  position:relative;display:block;width:100%;padding:86px 0 0;border:0;background:none;text-align:center;
+  cursor:var(--cursor-mao);color:inherit;
+}
+.pasta-capas{position:absolute;top:0;left:0;right:0;height:130px;display:flex;justify-content:center;pointer-events:none}
+.pasta-capas img{
+  width:30%;aspect-ratio:9/16;object-fit:cover;border-radius:8px;border:3px solid var(--creme-claro);
+  box-shadow:0 6px 14px -6px rgba(74,51,36,.6);transition:transform .35s ease;margin:0 -5%;
+}
+.pasta-capas img:nth-child(1){transform:rotate(-9deg) translateY(10px)}
+.pasta-capas img:nth-child(2){transform:translateY(-4px);z-index:1}
+.pasta-capas img:nth-child(3){transform:rotate(9deg) translateY(10px)}
+.pasta:hover .pasta-capas img:nth-child(1),.pasta:focus-visible .pasta-capas img:nth-child(1){transform:rotate(-14deg) translate(-6px,0)}
+.pasta:hover .pasta-capas img:nth-child(2),.pasta:focus-visible .pasta-capas img:nth-child(2){transform:translateY(-14px)}
+.pasta:hover .pasta-capas img:nth-child(3),.pasta:focus-visible .pasta-capas img:nth-child(3){transform:rotate(14deg) translate(6px,0)}
+.pasta-frente{
+  position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;
+  padding:22px 14px 18px;border-radius:6px 18px 18px 18px;
+  background:linear-gradient(180deg,#f3d3b4,var(--rosa-claro));border:1.5px solid var(--rosa);
+  box-shadow:var(--sombra);
+}
+.pasta-frente::before{ /* aba da pasta */
+  content:"";position:absolute;left:-1.5px;top:-20px;width:42%;height:20px;border-radius:10px 10px 0 0;
+  background:#f3d3b4;border:1.5px solid var(--rosa);border-bottom:0;
+}
+.pasta-frente .perfil-foto{width:64px;height:64px;margin:-50px 0 10px;font-size:1.8rem}
+.pasta-frente strong{font-family:var(--serifa);font-size:1.15rem;color:var(--verde);font-weight:600;overflow-wrap:anywhere}
+.pasta-campanha{font-family:var(--manuscrita);font-size:1.25rem;color:var(--rosa);line-height:1.1;margin-top:.15em}
+.pasta-frente .perfil-ver{padding-top:10px}
+.pasta:focus-visible{outline:3px solid var(--dourado);outline-offset:6px;border-radius:18px}
+/* pasta aberta */
+.pasta-aberta{
+  width:min(980px,94vw);max-height:90vh;padding:0;border:1.5px solid var(--rosa);border-radius:24px;
+  background:var(--creme-claro);color:var(--tinta);overflow:auto;
+}
+.pasta-aberta::backdrop{background:rgba(43,30,22,.82)}
+.pasta-aberta-topo{
+  position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;padding:18px 20px;
+  background:linear-gradient(180deg,#f3d3b4,var(--rosa-claro));border-bottom:1.5px solid var(--rosa);
+}
+.pasta-aberta-topo .perfil-foto{width:52px;height:52px;margin:0;font-size:1.5rem}
+.pasta-aberta-topo h3{font-size:1.3rem;color:var(--verde);margin:0}
+.pasta-aberta-sub{margin:.1em 0 0;font-size:.85rem;color:var(--tinta-suave)}
+.pasta-aberta-sub a{color:var(--rosa);font-weight:600}
+.fechar-pasta{
+  margin-left:auto;flex:none;width:42px;height:42px;border-radius:50%;border:1.5px solid var(--rosa);
+  background:var(--creme-claro);color:var(--verde);font-size:1.4rem;line-height:1;cursor:var(--cursor-mao);
+}
+.fechar-pasta:focus-visible{outline:3px solid var(--dourado);outline-offset:2px}
+.pasta-aberta-dica{margin:16px 20px 0;font-size:.85rem;color:var(--tinta-suave)}
+.pasta-videos{list-style:none;margin:0;padding:14px 20px 24px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.pasta-video{position:relative;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:var(--verde-escuro);box-shadow:var(--sombra)}
+.pasta-video button{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;cursor:var(--cursor-mao)}
+.pasta-video button img{display:block;width:100%;height:100%;object-fit:cover}
+.pasta-video button:focus-visible{outline:3px solid var(--dourado);outline-offset:-3px}
+.pasta-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pasta-video-views{display:block;text-align:center;margin-top:8px;font-family:var(--serifa);font-weight:600;font-size:1.25rem;color:var(--rosa)}
+.pasta-video-views small{font-family:var(--manuscrita);font-weight:400;font-size:1.05rem;color:var(--verde)}
+@media (max-width:760px){
+  .pasta-videos{grid-template-columns:repeat(2,1fr);gap:14px;padding:12px 14px 20px}
+  .pasta-aberta{width:96vw;max-height:92vh;border-radius:20px}
+  .pasta-aberta-topo{padding:14px}
+  .pasta-aberta-dica{margin:12px 14px 0}
+}
 .cabeca-videos-canvas{text-align:center;margin:clamp(56px,8vw,88px) 0 32px}
 .cabeca-videos-canvas.primeira{margin-top:0}
 .cabeca-perfis{margin-top:clamp(64px,9vw,104px)}
@@ -789,6 +860,22 @@ a.tocar-video{display:block}
   .perfil-ver{font-size:.7rem;padding-top:8px;gap:.25em}
   .perfil-ver svg{width:12px;height:12px}
 
+  /* pastas das campanhas encerradas: 2 por linha */
+  .pastas-grade{gap:30px 12px}
+  .pastas-grade > li{flex:0 1 calc(50% - 6px)}
+  .pasta{padding-top:62px}
+  .pasta-capas{height:96px}
+  .pasta-capas img{border-width:2px;border-radius:6px}
+  .pasta-frente{padding:16px 8px 12px;border-radius:5px 14px 14px 14px}
+  .pasta-frente::before{top:-15px;height:15px}
+  .pasta-frente .perfil-foto{width:50px;height:50px;margin-top:-38px;margin-bottom:8px}
+  .pasta-frente .tag{font-size:.5rem;letter-spacing:.08em;padding:.25em .6em;margin-bottom:.4em}
+  .pasta-frente strong{font-size:.85rem;line-height:1.25}
+  .pasta-campanha{font-size:1.05rem}
+  .pasta-frente .perfil-ver{font-size:.72rem;padding-top:6px}
+  .intro-encerradas{font-size:.85rem;margin-bottom:18px}
+  .titulo-campanhas{font-size:1.15rem;margin-bottom:16px}
+
   /* como eu te ajudo: mural de quadradinhos presos com tachinha */
   .servicos-grade{grid-template-columns:repeat(2,1fr);gap:18px 12px;padding-top:6px}
   .servico{padding:22px 12px 14px;border-width:2px;border-style:solid;border-color:rgba(210,105,30,.7);border-radius:14px;box-shadow:var(--sombra)}
@@ -1076,8 +1163,26 @@ a.tocar-video{display:block}
         <p class="intro">Uma seleção dos meus trabalhos de UGC Canvas, criados para marcas que querem conteúdo com cara de gente de verdade.</p>
         <div class="ornamento" aria-hidden="true">✦</div>
       </header>
+      <h3 class="titulo-nicho titulo-campanhas revelar"><span class="titulo-nicho-selo"><span class="titulo-nicho-estrela" aria-hidden="true">✦</span>Campanhas ativas</span></h3>
       <ul class="perfis-grade" id="perfis-grade"></ul>
+
+      <h3 class="titulo-nicho titulo-campanhas revelar" id="titulo-encerradas"><span class="titulo-nicho-selo"><span class="titulo-nicho-estrela" aria-hidden="true">✦</span>Campanhas encerradas</span></h3>
+      <p class="intro-encerradas revelar">A campanha terminou, mas os vídeos ficaram aqui. Abra a pasta para assistir.</p>
+      <ul class="pastas-grade" id="pastas-grade"></ul>
     </div>
+    <!-- pasta aberta: os vídeos de uma campanha encerrada -->
+    <dialog class="pasta-aberta" id="pasta-aberta" aria-labelledby="pasta-aberta-titulo">
+      <div class="pasta-aberta-topo">
+        <span class="perfil-foto" aria-hidden="true"></span>
+        <div>
+          <h3 id="pasta-aberta-titulo"></h3>
+          <p class="pasta-aberta-sub"></p>
+        </div>
+        <button type="button" class="fechar-pasta" aria-label="Fechar pasta">×</button>
+      </div>
+      <p class="pasta-aberta-dica">Toque num vídeo para assistir.</p>
+      <ul class="pasta-videos"></ul>
+    </dialog>
   </section>
 
   <!-- =========================================================
@@ -1324,9 +1429,24 @@ const FOTOS = [
 /* PERFIS DE UGC CANVAS: cada linha vira um cartão clicável.
    perfil: o @ ou nome do perfil. persona: para que é o perfil (ex.: 'Estudante').
    link: o endereço completo do perfil. foto: caminho de uma foto (deixe '' para mostrar a inicial).
+   CAMPANHA ENCERRADA: acrescente encerrada: true e a lista de vídeos. O perfil vira uma pasta
+   em "Campanhas encerradas" e, ao abrir, mostra os prints que tocam o vídeo do YouTube.
+     campanha: o nome do cliente (aparece na pasta). verPerfil: true para mostrar o link do perfil.
+     videos: print (imagem na pasta "encerradas"), youtube (o código do Short) e views (só algarismos).
    */
 const PERFIS_CANVAS = [
-  { perfil: '@waledita',            persona: 'Edição',                  link: 'https://www.instagram.com/waledita/',            foto: 'perfis/waledita.jpg' },
+  { perfil: '@waledita', persona: 'Edição', link: 'https://www.instagram.com/waledita/', foto: 'perfis/waledita.jpg',
+    encerrada: true, campanha: 'clipa.app', verPerfil: false,
+    videos: [
+      { print: 'encerradas/waledita/78-8mil.jpg', youtube: 'Dhf1NGtTppM', views: 78800 },
+      { print: 'encerradas/waledita/76-3mil.jpg', youtube: 'U8q2koDZ_Fk', views: 76300 },
+      { print: 'encerradas/waledita/59-8mil.jpg', youtube: 'wlXKwF2wXJs', views: 59800 },
+      { print: 'encerradas/waledita/54mil.jpg',   youtube: '578_D9CBOLk', views: 54000 },
+      { print: 'encerradas/waledita/46-7mil.jpg', youtube: 'xfx1eVy_yVE', views: 46700 },
+      { print: 'encerradas/waledita/32mil.jpg',   youtube: 'Ycn7zgpy4Qo', views: 32000 },
+      { print: 'encerradas/waledita/31-1mil.jpg', youtube: 'UZKYnUZrLhU', views: 31100 },
+      { print: 'encerradas/waledita/20-2mil.jpg', youtube: 'aNRx0y_GSf4', views: 20200 }
+    ] },
   { perfil: '@datingbywal',         persona: 'Relacionamento',          link: 'https://www.instagram.com/datingbywal/',         foto: 'perfis/datingbywal.jpg' },
   { perfil: '@wal.sentiments',      persona: 'Espiritualidade',         link: 'https://www.instagram.com/wal.sentiments/',      foto: 'perfis/wal.sentiments.jpg' },
   { perfil: '@perfilportfoliougc',  persona: 'Estudos',                 link: 'https://www.instagram.com/perfilportfoliougc/',  foto: 'perfis/perfilportfoliougc.jpg' },
@@ -1616,7 +1736,9 @@ const DEPOIMENTOS = [
 
   /* ---------- UGC Canvas: perfis ---------- */
   const setaPerfil = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  $('#perfis-grade').innerHTML = PERFIS_CANVAS.map((p, i) => {
+  const perfisAtivos = PERFIS_CANVAS.filter((p) => !p.encerrada);
+  const perfisEncerrados = PERFIS_CANVAS.filter((p) => p.encerrada && p.videos && p.videos.length);
+  $('#perfis-grade').innerHTML = perfisAtivos.map((p, i) => {
     const externo = p.link && p.link !== '#';
     const inicial = p.perfil.replace('@', '').charAt(0).toUpperCase();
     return `
@@ -1628,6 +1750,31 @@ const DEPOIMENTOS = [
         <h3>${esc(p.perfil).replace(/\./g, '.<wbr>')}</h3>
         <span class="perfil-ver">Ver perfil ${setaPerfil}</span>
       </a>
+    </li>`;
+  }).join('');
+
+  /* campanhas encerradas: cada perfil vira uma pasta com os prints aparecendo por cima */
+  const fotoPerfil = (p) => p.foto
+    ? `<img src="${esc(p.foto)}" alt="" loading="lazy">`
+    : esc(p.perfil.replace('@', '').charAt(0).toUpperCase());
+  if (!perfisEncerrados.length) {
+    ['#titulo-encerradas', '.intro-encerradas', '#pastas-grade'].forEach((s) => { $(s).hidden = true; });
+  }
+  $('#pastas-grade').innerHTML = perfisEncerrados.map((p, i) => {
+    const capas = [...p.videos].sort((a, b) => b.views - a.views).slice(0, 3);
+    return `
+    <li class="revelar" style="--atraso:${(i % 3) * 0.1}s">
+      <button type="button" class="pasta" data-pasta="${PERFIS_CANVAS.indexOf(p)}"
+              aria-label="Abrir a pasta da campanha ${esc(p.campanha || '')} no perfil ${esc(p.perfil)}, ${p.videos.length} vídeos">
+        <span class="pasta-capas" aria-hidden="true">${capas.map((v) => `<img src="${esc(v.print)}" alt="" loading="lazy">`).join('')}</span>
+        <span class="pasta-frente">
+          <span class="perfil-foto" aria-hidden="true">${fotoPerfil(p)}</span>
+          <span class="tag">${esc(p.persona)}</span>
+          <strong>${esc(p.perfil).replace(/\./g, '.<wbr>')}</strong>
+          ${p.campanha ? `<span class="pasta-campanha">${esc(p.campanha)}</span>` : ''}
+          <span class="perfil-ver">${p.videos.length} vídeos ${setaPerfil}</span>
+        </span>
+      </button>
     </li>`;
   }).join('');
 
@@ -1708,6 +1855,55 @@ const DEPOIMENTOS = [
       video.play().catch(() => {});
     });
   });
+
+  /* ---------- Pasta aberta: vídeos de uma campanha encerrada ----------
+     Os prints aparecem do mais visto para o menos visto; tocando num print,
+     o vídeo do YouTube toca ali mesmo (só funciona com o site publicado). */
+  const pastaAberta = $('#pasta-aberta');
+  const listaPasta = $('.pasta-videos', pastaAberta);
+  const abrePasta = (p) => {
+    $('.perfil-foto', pastaAberta).innerHTML = fotoPerfil(p);
+    $('#pasta-aberta-titulo').textContent = p.perfil;
+    const partes = [p.persona, p.campanha ? `campanha ${p.campanha}` : '', 'encerrada'].filter(Boolean);
+    $('.pasta-aberta-sub', pastaAberta).innerHTML = esc(partes.join(' · '))
+      + (p.verPerfil && p.link ? ` · <a href="${esc(p.link)}" target="_blank" rel="noopener">ver perfil</a>` : '');
+    listaPasta.innerHTML = [...p.videos].sort((a, b) => b.views - a.views).map((v) => `
+      <li>
+        <div class="pasta-video">
+          <button type="button" data-youtube="${esc(v.youtube)}" aria-label="Assistir ao vídeo com ${esc(formataViews(v.views))} de views">
+            <img src="${esc(v.print)}" alt="" loading="lazy">
+            ${iconePlay}
+          </button>
+        </div>
+        <span class="pasta-video-views">${esc(formataViews(v.views))} <small>de views</small></span>
+      </li>`).join('');
+    if (typeof pastaAberta.showModal === 'function') pastaAberta.showModal();
+  };
+  $('#pastas-grade').addEventListener('click', (e) => {
+    const botao = e.target.closest('.pasta');
+    if (botao) abrePasta(PERFIS_CANVAS[Number(botao.dataset.pasta)]);
+  });
+  listaPasta.addEventListener('click', (e) => {
+    const botao = e.target.closest('[data-youtube]');
+    if (!botao) return;
+    /* para os outros vídeos da pasta antes de tocar este */
+    listaPasta.querySelectorAll('iframe').forEach((f) => f.remove());
+    listaPasta.querySelectorAll('[data-youtube]').forEach((b) => { b.hidden = false; });
+    const id = encodeURIComponent(botao.dataset.youtube);
+    const origem = location.protocol.startsWith('http') ? `&origin=${encodeURIComponent(location.origin)}` : '';
+    const iframe = document.createElement('iframe');
+    iframe.src = `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&rel=0${origem}`;
+    iframe.title = botao.getAttribute('aria-label');
+    iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    botao.hidden = true;
+    botao.parentElement.appendChild(iframe);
+  });
+  /* ao fechar a pasta, os vídeos param */
+  pastaAberta.addEventListener('close', () => { listaPasta.innerHTML = ''; });
+  $('.fechar-pasta', pastaAberta).addEventListener('click', () => pastaAberta.close());
+  pastaAberta.addEventListener('click', (e) => { if (e.target === pastaAberta) pastaAberta.close(); });
 
   /* ---------- Serviços ---------- */
   $('#servicos-grade').innerHTML = SERVICOS.map((s, i) => `
