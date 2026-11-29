@@ -486,6 +486,28 @@ a.trabalho:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
 .cabeca-videos-canvas h3{font-size:clamp(1.8rem,3.6vw,2.4rem);color:var(--verde)}
 .videos-canvas{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:22px}
 .videos-canvas > li{flex:0 1 250px;min-width:220px}
+/* coroa no vídeo mais visto */
+.coroa-destaque{
+  position:absolute;top:12px;left:12px;z-index:3;display:inline-flex;align-items:center;gap:6px;
+  padding:.35em .8em .35em .6em;border-radius:999px;background:var(--dourado);color:var(--verde-escuro);
+  font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;pointer-events:none;
+  box-shadow:0 0 0 2px var(--creme-claro),0 6px 14px -6px rgba(0,0,0,.5);
+}
+.coroa-destaque svg{width:18px;height:18px}
+.mais-visto{border-color:var(--dourado);box-shadow:0 0 0 2px var(--dourado),var(--sombra)}
+.mais-visto .video-canvas-views{color:var(--dourado-texto)}
+a.tocar-video{display:block}
+/* no computador os vídeos em destaque ficam em grade; no celular viram carrossel igual ao dos nichos */
+.carrossel-canvas .seta-carrossel{display:none}
+@media (max-width:600px){
+  .carrossel-canvas .seta-carrossel{display:grid}
+  .videos-canvas{
+    flex-wrap:nowrap;justify-content:flex-start;align-items:flex-start;gap:18px;padding:6px 4px 18px;
+    overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;
+    scrollbar-width:thin;scrollbar-color:var(--dourado) transparent;
+  }
+  .videos-canvas > li{flex:0 0 72%;min-width:0;scroll-snap-align:start}
+}
 /* =========================================================
    4a. GALERIA DE FOTOS: colunas desencontradas, fotos levemente giradas
    ========================================================= */
@@ -515,6 +537,52 @@ a.trabalho:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
   .foto-galeria img{border-radius:11px}
   .foto-galeria.com-fita::before{width:56px;height:18px;top:-9px}
 }
+/* celular: varal no lugar das colunas (montado pelo JS só em telas pequenas) */
+.galeria.em-varal{display:block;padding-bottom:0}
+.varal{
+  overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-inline:16px;
+  margin-inline:-16px;padding:6px 16px 24px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.varal::-webkit-scrollbar{display:none}
+.varal:focus-visible{outline:3px solid var(--dourado);outline-offset:-3px}
+.varal-faixa{display:flex;flex-direction:column;gap:30px;width:max-content}
+.varal-corda{position:relative;display:flex;gap:16px;padding:0 22px}
+.varal-corda::before{ /* o barbante, atravessando a fileira inteira */
+  content:"";position:absolute;left:0;right:0;top:14px;height:3px;border-radius:3px;
+  background:repeating-linear-gradient(115deg,#8a6a4f 0 5px,#a98665 5px 8px);
+  box-shadow:0 2px 3px -1px rgba(74,51,36,.35);
+}
+.varal-foto{
+  position:relative;flex:none;scroll-snap-align:start;width:clamp(140px,40vw,200px);padding-top:6px;
+  transform:rotate(var(--giro,0deg));transform-origin:50% 0;
+}
+@media (prefers-reduced-motion:no-preference){
+  .varal-foto{animation:balanca 5.5s ease-in-out infinite;animation-delay:var(--atraso,0s)}
+  .varal-dica span{animation:empurra 1.6s ease-in-out infinite}
+}
+@keyframes balanca{0%,100%{transform:rotate(var(--giro,0deg))}50%{transform:rotate(calc(var(--giro,0deg) * -.6))}}
+@keyframes empurra{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
+.varal-foto::before{ /* pregador de madeira */
+  content:"";position:absolute;left:50%;top:0;width:13px;height:32px;z-index:2;transform:translateX(-50%);
+  border-radius:4px 4px 3px 3px;background:linear-gradient(90deg,#a0744a 0 45%,#7d5636 45% 55%,#c79a6a 55% 100%);
+  box-shadow:0 3px 5px -2px rgba(74,51,36,.6);
+}
+.varal-foto::after{ /* molinha do pregador */
+  content:"";position:absolute;left:50%;top:12px;width:17px;height:4px;z-index:3;transform:translateX(-50%);
+  border-radius:2px;background:#b9b2a6;box-shadow:inset 0 -1px 0 rgba(0,0,0,.25);
+}
+.varal-foto button{
+  display:block;width:100%;padding:7px 7px 22px;margin-top:10px;cursor:var(--cursor-mao);
+  background:var(--creme-claro);border:1px solid rgba(210,105,30,.6);border-radius:6px;box-shadow:var(--sombra);
+}
+.varal-foto button:focus-visible{outline:3px solid var(--dourado);outline-offset:3px}
+.varal-foto img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:3px}
+.varal-dica{
+  display:flex;align-items:center;justify-content:center;gap:8px;margin:0;
+  font-family:var(--manuscrita);font-size:1.35rem;color:var(--verde);
+}
+.varal-dica span{display:inline-block}
+
 /* foto ampliada ao clicar */
 .foto-ampliada{
   border:0;padding:0;background:transparent;max-width:min(92vw,620px);width:100%;overflow:visible;
@@ -657,6 +725,49 @@ a.trabalho:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
 @media (prefers-reduced-motion:reduce){
   .js .revelar{opacity:1;transform:none;transition:none}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+/* =========================================================
+   CELULAR: capa e "Eu sou" mais compactas (só telas pequenas)
+   ========================================================= */
+@media (max-width:600px){
+  /* capa: foto menor, textos e botões mais juntos */
+  .capa-grade{gap:22px;padding:28px 0 40px}
+  .capa-foto{max-width:230px}
+  .capa-foto .moldura-arco{padding:8px}
+  .selo{width:76px;height:76px;left:-22px;bottom:14px;box-shadow:0 0 0 4px var(--creme),0 0 0 5px var(--rosa)}
+  .estrela-deco{font-size:1.3rem;right:-14px}
+  .capa .script{font-size:1.55rem}
+  .capa h1{font-size:2.7rem}
+  .capa .frase{font-size:1rem;margin:.9em 0 1.3em}
+  .capa .botoes{flex-wrap:nowrap;gap:10px}
+  .capa .botoes .botao{flex:1 1 0;padding:.8em .6em;font-size:.92rem}
+  .ornamento-capa{margin-top:26px}
+  .numeros-capa strong{font-size:1.65rem}
+
+  /* "Eu sou": fotos, textos e quadrinhos menores */
+  .sobre-grade{gap:26px}
+  .sobre-lado{gap:18px}
+  .sobre-foto{max-width:300px}
+  .sobre-fotos{gap:12px}
+  .sobre-fotos .moldura-arco{padding:6px}
+  .sobre-fotos figcaption{font-size:1.2rem}
+  .sobre-foto .etiqueta{font-size:1.05rem;top:5%}
+  .sobre-texto .script{font-size:1.45rem}
+  .sobre-texto h2{font-size:2.1rem;margin-bottom:.4em}
+  .sobre-texto > p{font-size:.97rem;line-height:1.6;margin-bottom:.8em}
+  .sobre-cartoes{gap:16px;margin-top:34px}
+  .cartao-sobre{padding:20px 18px 18px;border-radius:20px}
+  .cartao-sobre::before{inset:5px;border-radius:15px}
+  .cartao-sobre h3{font-size:1.7rem;margin-bottom:.35em}
+  .skills dt{font-size:.68rem;margin-top:12px}
+  .skills dd{font-size:.88rem;line-height:1.5}
+  .promessas li{gap:12px;padding:10px 0;font-size:.88rem;line-height:1.45}
+  .promessas .num{width:32px;height:32px;font-size:.9rem}
+  .sobre-assinatura{margin-top:30px}
+  .foto-recorte{width:min(240px,64vw);margin-bottom:12px}
+  .sobre-assinatura .assinatura{font-size:2.1rem}
+  .assinatura-sub{font-size:.75rem}
 }
 </style>
 </head>
@@ -856,7 +967,9 @@ a.trabalho:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
         <h3>Vídeos em destaque</h3>
         <div class="ornamento" aria-hidden="true">✦</div>
       </header>
-      <ul class="videos-canvas" id="videos-canvas"></ul>
+      <div class="carrossel carrossel-canvas" id="carrossel-canvas">
+        <ul class="videos-canvas" id="videos-canvas"></ul>
+      </div>
 
       <!-- apresentação do UGC Canvas, logo antes dos perfis -->
       <header class="cabeca cabeca-perfis revelar">
@@ -1107,17 +1220,24 @@ const PERFIS_CANVAS = [
    video: o arquivo .mp4. capa: a imagem que aparece antes de tocar.
    views: o número de views, só com algarismos (ex.: 982800). O site escreve "982,8 mil" sozinho.
    perfil e rede: aparecem embaixo do número.
-   O site põe sozinho em ordem, do mais visto para o menos visto.
-   Views conferidas em 19/10/2026 (TikTok); as do Instagram são as que você passou antes. */
+   link: (opcional) endereço do post. Se ainda não tiver o arquivo .mp4, deixe video: '' e o
+   cartão abre o post no Instagram ao tocar no play.
+   O site põe sozinho em ordem, do mais visto para o menos visto, e o primeiro ganha uma coroa.
+   Só entram vídeos com 100 mil views ou mais.
+   Views conferidas em 19/10/2026 (TikTok); as do Instagram são as que você passou (as 5 novas em 29/11/2026). */
 const VIDEOS_CANVAS = [
+  { video: '', capa: 'videos-canvas/DfU9zmpOykn.jpg', views: 1900000, perfil: '@wal.sentiments', rede: 'Instagram', link: 'https://www.instagram.com/p/DfU9zmpOykn/' },
+  { video: '', capa: 'videos-canvas/DfvPoaIuQfT.jpg', views: 480000,  perfil: '@wal.sentiments', rede: 'Instagram', link: 'https://www.instagram.com/p/DfvPoaIuQfT/' },
+  { video: '', capa: 'videos-canvas/Df2YbI4Avwp.jpg', views: 302000,  perfil: '@wal.sentiments', rede: 'Instagram', link: 'https://www.instagram.com/reel/Df2YbI4Avwp/' },
+  { video: '', capa: 'videos-canvas/DgLrW-gOWn_.jpg', views: 269000,  perfil: '@wal.sentiments', rede: 'Instagram', link: 'https://www.instagram.com/reel/DgLrW-gOWn_/' },
+  { video: '', capa: 'videos-canvas/DgNS-ZZBbyC.jpg', views: 110000,  perfil: '@wal.achados',    rede: 'Instagram', link: 'https://www.instagram.com/p/DgNS-ZZBbyC/' },
   { video: 'videos-canvas/DcTdIqgIWLi.mp4',                capa: 'videos-canvas/DcTdIqgIWLi.jpg',                views: 1100000, perfil: '@wal.achados',        rede: 'Instagram' },
   { video: 'videos-canvas/tiktok-7618574401759448341.mp4', capa: 'videos-canvas/tiktok-7618574401759448341.jpg', views: 982800,  perfil: '@perfilportfoliougc', rede: 'TikTok' },
   { video: 'videos-canvas/DZLhwyOoJT4.mp4',                capa: 'videos-canvas/DZLhwyOoJT4.jpg',                views: 935000,  perfil: '@perfilportfoliougc', rede: 'Instagram' },
   { video: 'videos-canvas/DdZFyd6IjBX.mp4',                capa: 'videos-canvas/DdZFyd6IjBX.jpg',                views: 832000,  perfil: '@wal.achados',        rede: 'Instagram' },
   { video: 'videos-canvas/DcBeGgchHFZ.mp4',                capa: 'videos-canvas/DcBeGgchHFZ.jpg',                views: 725000,  perfil: '@wal.achados',        rede: 'Instagram' },
   { video: 'videos-canvas/tiktok-7628332351843503381.mp4', capa: 'videos-canvas/tiktok-7628332351843503381.jpg', views: 324800,  perfil: '@perfilportfoliougc', rede: 'TikTok' },
-  { video: 'videos-canvas/tiktok-7695817645840452884.mp4', capa: 'videos-canvas/tiktok-7695817645840452884.jpg', views: 105900,  perfil: '@wal.sentiments',     rede: 'TikTok' },
-  { video: 'videos-canvas/DYS7LdVvsQ1.mp4',                capa: 'videos-canvas/DYS7LdVvsQ1.jpg',                views: 78600,   perfil: '@waledita',           rede: 'Instagram' }
+  { video: 'videos-canvas/tiktok-7695817645840452884.mp4', capa: 'videos-canvas/tiktok-7695817645840452884.jpg', views: 105900,  perfil: '@wal.sentiments',     rede: 'TikTok' }
 ];
 
 /* SERVIÇOS: número, título e descrição curta. */
@@ -1299,13 +1419,41 @@ const DEPOIMENTOS = [
   });
 
   /* ---------- Galeria de fotos ----------
-     As fotos são distribuídas em 4 colunas (2 no celular), uma para cada coluna em sequência,
-     com um giro pequeno diferente em cada uma. */
+     No computador: as fotos são distribuídas em 4 colunas (2 em tablet), uma para cada coluna
+     em sequência, com um giro pequeno diferente em cada uma.
+     No celular: dois varais que deslizam juntos para o lado, com as fotos presas por pregadores. */
   const galeria = $('#galeria-fotos');
   const giros = [-2.2, 1.6, -1, 2.4, -1.8, 1.1, 2, -2.6, 0.8, -1.4];
+  const girosVaral = [-3, 2.2, -1.4, 3, -2.4, 1.6, -3.2, 2.6];
   const telaEstreita = window.matchMedia('(max-width: 860px)');
+  const telaCelular = window.matchMedia('(max-width: 600px)');
   let galeriaJaApareceu = false;
+  const montaVaral = () => {
+    const metade = Math.ceil(FOTOS.length / 2);
+    const corda = (lista, inicio) => lista.map((f, j) => {
+      const i = inicio + j;
+      return `
+        <div class="varal-foto" style="--giro:${girosVaral[i % girosVaral.length]}deg;--atraso:${(i % 5) * -1.1}s">
+          <button type="button" data-indice="${i}" aria-label="Ampliar foto: ${esc(f.descricao)}">
+            <img src="galeria/${esc(f.arquivo)}" alt="" loading="lazy" width="900" height="1200"
+                 ${f.posicao ? `style="object-position:${esc(f.posicao)}"` : ''}>
+          </button>
+        </div>`;
+    }).join('');
+    galeria.innerHTML = `
+      <div class="${galeriaJaApareceu ? '' : 'revelar'}">
+        <div class="varal" tabindex="0" aria-label="Fotos penduradas no varal, deslize para o lado">
+          <div class="varal-faixa">
+            <div class="varal-corda">${corda(FOTOS.slice(0, metade), 0)}</div>
+            <div class="varal-corda">${corda(FOTOS.slice(metade), metade)}</div>
+          </div>
+        </div>
+        <p class="varal-dica" aria-hidden="true">deslize pro lado <span>→</span></p>
+      </div>`;
+  };
   const montaGaleria = () => {
+    galeria.classList.toggle('em-varal', telaCelular.matches);
+    if (telaCelular.matches) { montaVaral(); return; }
     const nCol = telaEstreita.matches ? 2 : 4;
     const colunas = Array.from({ length: nCol }, () => []);
     FOTOS.forEach((f, i) => {
@@ -1323,6 +1471,7 @@ const DEPOIMENTOS = [
   };
   montaGaleria();
   telaEstreita.addEventListener('change', () => { galeriaJaApareceu = true; montaGaleria(); });
+  telaCelular.addEventListener('change', () => { galeriaJaApareceu = true; montaGaleria(); });
 
   const ampliada = $('#foto-ampliada');
   const imgAmpliada = $('img', ampliada);
@@ -1333,7 +1482,7 @@ const DEPOIMENTOS = [
     imgAmpliada.alt = FOTOS[fotoAtual].descricao;
   };
   galeria.addEventListener('click', (e) => {
-    const botao = e.target.closest('.foto-galeria');
+    const botao = e.target.closest('[data-indice]');
     if (!botao || typeof ampliada.showModal !== 'function') return;
     mostraFoto(Number(botao.dataset.indice));
     ampliada.showModal();
@@ -1376,14 +1525,22 @@ const DEPOIMENTOS = [
     return String(n);
   };
   const videosCanvas = [...VIDEOS_CANVAS].sort((a, b) => b.views - a.views);
-  gradeCanvas.innerHTML = videosCanvas.map((v, i) => `
+  const iconePlay = '<span class="icone-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>';
+  const coroa = `<span class="coroa-destaque"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l-1.6-9.5-4.9 4.2L12 5.5l-2.5 7.2-4.9-4.2z" fill="currentColor"/><rect x="3" y="19.3" width="18" height="2.2" rx="1" fill="currentColor"/></svg>mais visto</span>`;
+  gradeCanvas.innerHTML = videosCanvas.map((v, i) => {
+    const rotulo = `Assistir ao vídeo de ${esc(v.perfil)} no ${esc(v.rede)}, ${esc(formataViews(v.views))} de views`;
+    /* sem o arquivo .mp4, o cartão mostra a capa e abre o post no Instagram */
+    const midia = v.video
+      ? `<video src="${esc(v.video)}" poster="${esc(v.capa)}" preload="none" playsinline loop></video>
+          <button type="button" class="tocar-video" aria-label="${rotulo}">${iconePlay}</button>`
+      : `<a class="tocar-video" href="${esc(v.link)}" target="_blank" rel="noopener" aria-label="${rotulo} (abre o Instagram)">
+            <img src="${esc(v.capa)}" alt="" loading="lazy">${iconePlay}</a>`;
+    return `
     <li class="revelar" style="--atraso:${(i % 4) * 0.1}s">
-      <article class="trabalho video-canvas">
+      <article class="trabalho video-canvas${i === 0 ? ' mais-visto' : ''}">
         <div class="ph ph-video">
-          <video src="${esc(v.video)}" poster="${esc(v.capa)}" preload="none" playsinline loop></video>
-          <button type="button" class="tocar-video" aria-label="Assistir ao vídeo de ${esc(v.perfil)} no ${esc(v.rede)}, ${esc(formataViews(v.views))} de views">
-            <span class="icone-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
-          </button>
+          ${midia}
+          ${i === 0 ? coroa : ''}
         </div>
         <div class="video-canvas-info">
           <span class="video-canvas-views">${esc(formataViews(v.views))}</span>
@@ -1391,10 +1548,30 @@ const DEPOIMENTOS = [
           <span class="video-canvas-perfil">${esc(v.perfil)} · ${esc(v.rede)}</span>
         </div>
       </article>
-    </li>`).join('');
+    </li>`;
+  }).join('');
+
+  /* setas do carrossel (só aparecem no celular, pelo CSS) */
+  const carrosselCanvas = $('#carrossel-canvas');
+  carrosselCanvas.insertAdjacentHTML('beforeend', seta(-1) + seta(1));
+  {
+    const [anterior, proxima] = carrosselCanvas.querySelectorAll('.seta-carrossel');
+    const atualiza = () => {
+      const fim = gradeCanvas.scrollWidth - gradeCanvas.clientWidth - 4;
+      anterior.disabled = gradeCanvas.scrollLeft <= 4;
+      proxima.disabled = gradeCanvas.scrollLeft >= fim;
+    };
+    [anterior, proxima].forEach((s) => s.addEventListener('click', () => {
+      gradeCanvas.scrollBy({ left: Number(s.dataset.direcao) * gradeCanvas.clientWidth * 0.85 });
+    }));
+    gradeCanvas.addEventListener('scroll', atualiza, { passive: true });
+    atualizadores.push(atualiza);
+    atualiza();
+  }
 
   gradeCanvas.querySelectorAll('.ph-video').forEach((caixa) => {
     const video = $('video', caixa);
+    if (!video) return; /* cartão que abre o Instagram: não tem vídeo para tocar aqui */
     const botao = $('.tocar-video', caixa);
     caixa.addEventListener('pointerenter', (e) => {
       if (e.pointerType !== 'mouse' || video.controls) return;
