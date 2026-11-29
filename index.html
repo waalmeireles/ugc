@@ -1433,6 +1433,8 @@ const FOTOS = [
    em "Campanhas encerradas" e, ao abrir, mostra os prints que tocam o vídeo do YouTube.
      campanha: o nome do cliente (aparece na pasta). verPerfil: true para mostrar o link do perfil.
      videos: print (imagem na pasta "encerradas"), youtube (o código do Short) e views (só algarismos).
+       print e views são opcionais: sem print a capa vem do YouTube; sem views o número não aparece
+       e os vídeos ficam na ordem da lista.
    */
 const PERFIS_CANVAS = [
   { perfil: '@waledita', persona: 'Edição', link: 'https://www.instagram.com/waledita/', foto: 'perfis/waledita.jpg',
@@ -1461,7 +1463,18 @@ const PERFIS_CANVAS = [
       { print: 'encerradas/estudos/19-3mil.jpg',  youtube: 'tYWkuEjqEVk', views: 19300 }
     ] },
   { perfil: '@wal.estuda',          persona: 'Estudos',                 link: 'https://www.instagram.com/wal.estuda/',          foto: 'perfis/wal.estuda.jpg' },
-  { perfil: '@wal.achados',         persona: 'Achadinhos e promoções',  link: 'https://www.instagram.com/wal.achados/',         foto: 'perfis/wal.achados.jpg' }
+  { perfil: '@wal.achados',         persona: 'Achadinhos e promoções',  link: 'https://www.instagram.com/wal.achados/',         foto: 'perfis/wal.achados.jpg' },
+  /* Jobstep: campanha curta, sem views e sem prints (as capas vêm do YouTube) */
+  { perfil: '@eu.walmm', persona: 'Carreiras e currículo', link: 'https://www.instagram.com/eu.walmm/', foto: 'perfis/eu.walmm.jpg',
+    encerrada: true, campanha: 'Jobstep', verPerfil: false,
+    videos: [
+      { youtube: 'Xo5k9LZo_c0' },
+      { youtube: 'KOBWg3mHnLU' },
+      { youtube: 'CSCQy1Y42ig' },
+      { youtube: 'YVeZLbOZX7k' },
+      { youtube: 'cCMZiApzhg4' },
+      { youtube: 'HAIQPDy3oLQ' }
+    ] }
 ];
 
 /* VÍDEOS EM DESTAQUE DO UGC CANVAS: os arquivos ficam na pasta "videos-canvas".
@@ -1767,16 +1780,23 @@ const DEPOIMENTOS = [
   const fotoPerfil = (p) => p.foto
     ? `<img src="${esc(p.foto)}" alt="" loading="lazy">`
     : esc(p.perfil.replace('@', '').charAt(0).toUpperCase());
+  /* vídeos com views ficam do mais visto para o menos visto; sem views, na ordem da lista */
+  const ordenaVideos = (lista) => [...lista].sort((a, b) => (b.views || 0) - (a.views || 0));
+  /* sem print, a capa vem do próprio YouTube */
+  const imgCapaVideo = (v) => v.print
+    ? `<img src="${esc(v.print)}" alt="" loading="lazy">`
+    : `<img src="https://i.ytimg.com/vi/${esc(v.youtube)}/oardefault.jpg" alt="" loading="lazy"
+            onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${esc(v.youtube)}/hqdefault.jpg'">`;
   if (!perfisEncerrados.length) {
     ['#titulo-encerradas', '.intro-encerradas', '#pastas-grade'].forEach((s) => { $(s).hidden = true; });
   }
   $('#pastas-grade').innerHTML = perfisEncerrados.map((p, i) => {
-    const capas = [...p.videos].sort((a, b) => b.views - a.views).slice(0, 3);
+    const capas = ordenaVideos(p.videos).slice(0, 3);
     return `
     <li class="revelar" style="--atraso:${(i % 3) * 0.1}s">
       <button type="button" class="pasta" data-pasta="${PERFIS_CANVAS.indexOf(p)}"
               aria-label="Abrir a pasta da campanha ${esc(p.campanha || '')} no perfil ${esc(p.perfil)}, ${p.videos.length} vídeos">
-        <span class="pasta-capas" aria-hidden="true">${capas.map((v) => `<img src="${esc(v.print)}" alt="" loading="lazy">`).join('')}</span>
+        <span class="pasta-capas" aria-hidden="true">${capas.map((v) => imgCapaVideo(v)).join('')}</span>
         <span class="pasta-frente">
           <span class="perfil-foto" aria-hidden="true">${fotoPerfil(p)}</span>
           <span class="tag">${esc(p.persona)}</span>
@@ -1877,15 +1897,16 @@ const DEPOIMENTOS = [
     const partes = [p.persona, p.campanha ? `campanha ${p.campanha}` : '', 'encerrada'].filter(Boolean);
     $('.pasta-aberta-sub', pastaAberta).innerHTML = esc(partes.join(' · '))
       + (p.verPerfil && p.link ? ` · <a href="${esc(p.link)}" target="_blank" rel="noopener">ver perfil</a>` : '');
-    listaPasta.innerHTML = [...p.videos].sort((a, b) => b.views - a.views).map((v) => `
+    listaPasta.innerHTML = ordenaVideos(p.videos).map((v, i) => `
       <li>
         <div class="pasta-video">
-          <button type="button" data-youtube="${esc(v.youtube)}" aria-label="Assistir ao vídeo com ${esc(formataViews(v.views))} de views">
-            <img src="${esc(v.print)}" alt="" loading="lazy">
+          <button type="button" data-youtube="${esc(v.youtube)}"
+                  aria-label="${v.views ? `Assistir ao vídeo com ${esc(formataViews(v.views))} de views` : `Assistir ao vídeo ${i + 1}`}">
+            ${imgCapaVideo(v)}
             ${iconePlay}
           </button>
         </div>
-        <span class="pasta-video-views">${esc(formataViews(v.views))} <small>de views</small></span>
+        ${v.views ? `<span class="pasta-video-views">${esc(formataViews(v.views))} <small>de views</small></span>` : ''}
       </li>`).join('');
     if (typeof pastaAberta.showModal === 'function') pastaAberta.showModal();
   };
