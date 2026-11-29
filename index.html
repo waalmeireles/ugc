@@ -769,6 +769,104 @@ a.tocar-video{display:block}
   .sobre-assinatura .assinatura{font-size:2.1rem}
   .assinatura-sub{font-size:.75rem}
 }
+
+/* peças que só existem no celular: no computador ficam escondidas */
+.contato-flutuantes,.contato-cidade,.depoimento .lido,.carrossel-depoimentos .seta-carrossel{display:none}
+
+/* =========================================================
+   CELULAR: perfis 3 e 3, serviços em mural, depoimentos como
+   mensagens lado a lado e contatos flutuando em volta da foto
+   ========================================================= */
+@media (max-width:600px){
+  /* perfis do UGC Canvas: 3 por linha */
+  .perfis-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .perfis-grade > li{min-width:0}
+  .perfil{padding:14px 6px 12px;border-radius:16px;border-width:1px}
+  .perfil::before{inset:4px;border-radius:12px}
+  .perfil-foto{width:58px;height:58px;margin-bottom:10px;font-size:1.6rem;box-shadow:0 0 0 3px var(--creme-claro),0 0 0 4px var(--rosa)}
+  .perfil .tag{font-size:.5rem;letter-spacing:.08em;padding:.25em .6em;margin-bottom:.5em;line-height:1.3}
+  .perfil h3{font-size:.72rem;line-height:1.25;overflow-wrap:anywhere}
+  .perfil-ver{font-size:.7rem;padding-top:8px;gap:.25em}
+  .perfil-ver svg{width:12px;height:12px}
+
+  /* como eu te ajudo: mural de quadradinhos presos com tachinha */
+  .servicos-grade{grid-template-columns:repeat(2,1fr);gap:18px 12px;padding-top:6px}
+  .servico{padding:22px 12px 14px;border-width:2px;border-style:solid;border-color:rgba(210,105,30,.7);border-radius:14px;box-shadow:var(--sombra)}
+  #servicos-grade > li:nth-child(4n+1) .servico{transform:rotate(-1.6deg)}
+  #servicos-grade > li:nth-child(4n+2) .servico{transform:rotate(1.2deg)}
+  #servicos-grade > li:nth-child(4n+3) .servico{transform:rotate(1.4deg)}
+  #servicos-grade > li:nth-child(4n+4) .servico{transform:rotate(-1deg)}
+  .servico::after{ /* tachinha */
+    content:"";position:absolute;top:-7px;left:50%;width:14px;height:14px;border-radius:50%;transform:translateX(-50%);
+    background:radial-gradient(circle at 35% 35%,#f0a46b,var(--rosa) 55%,#9c4a12);box-shadow:0 2px 3px rgba(0,0,0,.35);
+  }
+  .servico-num{font-size:1.5rem;margin-bottom:.2em}
+  .servico h3{font-size:.98rem;line-height:1.2;margin-bottom:.35em}
+  .servico p{font-size:.78rem;line-height:1.45}
+  .servico-estrela{display:none}
+
+  /* o que as marcas dizem: mensagens recebidas, lado a lado, deslizando */
+  .depoimentos{
+    flex-wrap:nowrap;justify-content:flex-start;align-items:flex-start;gap:14px;padding:4px 4px 16px;
+    overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;
+    scrollbar-width:thin;scrollbar-color:var(--dourado) transparent;
+  }
+  .depoimentos > li{flex:0 0 76%;min-width:0;scroll-snap-align:start}
+  .depoimento{background:none;padding:0;border-radius:0;color:var(--creme);gap:10px}
+  .depoimento::before{display:none}
+  .depoimento blockquote{
+    position:relative;margin:0;padding:14px 16px;border-radius:18px 18px 18px 4px;
+    background:var(--creme-claro);color:var(--tinta);font-size:.9rem;line-height:1.5;
+  }
+  .depoimentos > li > .depoimento{height:auto}
+  .depoimento blockquote p{margin:0}
+  .depoimento blockquote::after{ /* pontinha do balão */
+    content:"";position:absolute;left:-6px;bottom:0;width:14px;height:14px;background:var(--creme-claro);
+    clip-path:polygon(100% 0,100% 100%,0 100%);
+  }
+  .depoimento figcaption{border-top:0;padding:0 0 0 4px;margin-top:0;gap:8px}
+  .depoimento figcaption strong{color:var(--creme);font-size:.85rem;line-height:1.2}
+  .depoimento figcaption strong + span{color:var(--rosa-claro);font-size:.72rem}
+  .logo-depoimento,.logo-depoimento img{width:34px;height:34px}
+  .depoimento .lido{display:block;margin-left:auto;color:var(--rosa);font-size:.8rem;letter-spacing:-.2em;padding-right:6px}
+  .carrossel-depoimentos .seta-carrossel{display:grid;top:30%}
+
+  /* bora criar juntos: foto menor e os contatos flutuando nos cantos */
+  .contato-texto{text-align:center}
+  .contato-texto .script{text-align:center}
+  .contato-texto h2{font-size:2.3rem}
+  .contato-texto > p{font-size:.97rem}
+  .contato-botoes,.info-lista{display:none}
+  .contato-foto{max-width:none}
+  .contato-moldura{width:min(210px,56vw);margin:0 auto}
+  .contato-foto .moldura-arco{padding:7px}
+  .contato-moldura .estrela-deco{display:none}
+  .contato-flutuantes{display:block}
+  .flutuante{
+    position:absolute;z-index:3;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+    padding:.55em .9em;border-radius:999px;background:var(--creme-claro);border:1.5px solid var(--rosa);
+    color:var(--verde);font-size:.8rem;font-weight:600;text-decoration:none;box-shadow:var(--sombra);
+  }
+  .flutuante svg{width:16px;height:16px;flex:none;color:var(--rosa)}
+  .canto-1{top:8%;left:-34%}
+  .canto-2{top:8%;right:-30%}
+  .canto-3{bottom:12%;left:-36%}
+  .canto-4{bottom:12%;right:-28%}
+  .canto-1,.canto-4{--giro:-4deg}
+  .canto-2,.canto-3{--giro:4deg}
+  .flutuante{transform:rotate(var(--giro))}
+  .contato-cidade{display:block;text-align:center;margin:16px 0 0;font-size:.85rem;color:var(--tinta-suave)}
+}
+@media (max-width:600px) and (prefers-reduced-motion:no-preference){
+  .flutuante{animation:flutua 4s ease-in-out infinite}
+  .canto-2{animation-delay:-1s}
+  .canto-3{animation-delay:-2s}
+  .canto-4{animation-delay:-3s}
+}
+@keyframes flutua{
+  0%,100%{transform:rotate(var(--giro)) translateY(0)}
+  50%{transform:rotate(var(--giro)) translateY(-6px)}
+}
 </style>
 </head>
 <body>
@@ -1047,7 +1145,27 @@ a.tocar-video{display:block}
             <img src="contato.jpg" alt="Walquíria Meireles sorrindo, sentada numa cadeira branca, de camiseta branca e calça laranja" width="1000" height="1250" loading="lazy">
           </div>
           <span class="estrela-deco" aria-hidden="true">✦</span>
+          <!-- CELULAR: os contatos flutuam nos quatro cantos da foto (no computador ficam escondidos) -->
+          <div class="contato-flutuantes">
+            <a class="flutuante canto-1" href="https://wa.me/5561991212653" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>
+              WhatsApp
+            </a>
+            <a class="flutuante canto-2" href="mailto:waalmeireles@gmail.com">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+              E-mail
+            </a>
+            <a class="flutuante canto-3" href="https://instagram.com/euwalmeireles" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+              Instagram
+            </a>
+            <a class="flutuante canto-4" href="https://www.tiktok.com/@euwalmeireles" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.2 4.4 5 4.6"/></svg>
+              TikTok
+            </a>
+          </div>
         </div>
+        <p class="contato-cidade">Brasília, DF ✦ @euwalmeireles</p>
         <!-- dados de contato, soltos e centralizados embaixo da foto -->
         <ul class="info-lista">
           <li><strong>Cidade:</strong> Brasília, DF</li>
@@ -1507,7 +1625,7 @@ const DEPOIMENTOS = [
          aria-label="Ver o perfil ${esc(p.perfil)}, ${esc(p.persona)}">
         <span class="perfil-foto" aria-hidden="true">${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : esc(inicial)}</span>
         <span class="tag">${esc(p.persona)}</span>
-        <h3>${esc(p.perfil)}</h3>
+        <h3>${esc(p.perfil).replace(/\./g, '.<wbr>')}</h3>
         <span class="perfil-ver">Ver perfil ${setaPerfil}</span>
       </a>
     </li>`;
@@ -1603,7 +1721,8 @@ const DEPOIMENTOS = [
     </li>`).join('');
 
   /* ---------- Depoimentos ---------- */
-  $('#lista-depoimentos').innerHTML = DEPOIMENTOS.map((d, i) => `
+  const listaDepoimentos = $('#lista-depoimentos');
+  listaDepoimentos.innerHTML = DEPOIMENTOS.map((d, i) => `
     <li class="revelar" style="--atraso:${(i % 3) * 0.1}s">
       <figure class="depoimento">
         <blockquote><p>${esc(d.texto)}</p></blockquote>
@@ -1612,9 +1731,32 @@ const DEPOIMENTOS = [
             ? `<span class="logo-depoimento"><img src="${esc(d.logo)}" alt="" loading="lazy"></span>`
             : `<span class="avatar" aria-hidden="true">${esc(d.nome.trim().charAt(0))}</span>`}
           <span><strong>${esc(d.nome)}</strong><span>${esc(d.empresa)}</span></span>
+          <span class="lido" aria-hidden="true">✓✓</span>
         </figcaption>
       </figure>
     </li>`).join('');
+  /* no celular os depoimentos viram mensagens lado a lado, com setas (no computador ficam escondidas) */
+  {
+    const caixa = document.createElement('div');
+    caixa.className = 'carrossel carrossel-depoimentos';
+    listaDepoimentos.before(caixa);
+    caixa.appendChild(listaDepoimentos);
+    caixa.insertAdjacentHTML('beforeend', seta(-1) + seta(1));
+    const [anterior, proxima] = caixa.querySelectorAll('.seta-carrossel');
+    anterior.setAttribute('aria-label', 'Depoimentos anteriores');
+    proxima.setAttribute('aria-label', 'Próximos depoimentos');
+    const atualiza = () => {
+      const fim = listaDepoimentos.scrollWidth - listaDepoimentos.clientWidth - 4;
+      anterior.disabled = listaDepoimentos.scrollLeft <= 4;
+      proxima.disabled = listaDepoimentos.scrollLeft >= fim;
+    };
+    [anterior, proxima].forEach((s) => s.addEventListener('click', () => {
+      listaDepoimentos.scrollBy({ left: Number(s.dataset.direcao) * listaDepoimentos.clientWidth * 0.85 });
+    }));
+    listaDepoimentos.addEventListener('scroll', atualiza, { passive: true });
+    atualizadores.push(atualiza);
+    atualiza();
+  }
 
   /* ---------- Contador animado ----------
      Os números sobem do 0 até o valor final quando aparecem na tela.
