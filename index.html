@@ -245,6 +245,42 @@ section{scroll-margin-top:calc(var(--topo) + 8px)}
 }
 
 /* faixa de marcas */
+/* recebidos: duas fotos com as caixas das marcas, logo abaixo da faixa de logos */
+.recebidos{padding:clamp(48px,7vw,88px) 0 clamp(8px,2vw,24px)}
+.recebidos-grade{display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(28px,5vw,64px);align-items:center;max-width:1000px}
+.recebidos-texto{text-align:center}
+.recebidos-texto .script{display:block;font-size:clamp(1.7rem,3vw,2.2rem)}
+.recebidos-frase{
+  font-family:var(--serifa);font-size:clamp(1.5rem,2.8vw,2.1rem);line-height:1.25;color:var(--verde);
+  max-width:18ch;margin:.3em auto 0;
+}
+.recebidos-frase em{color:var(--rosa)}
+.recebidos-fotos{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(12px,2vw,22px);align-items:center}
+.recebido{
+  position:relative;margin:0;padding:8px 8px 26px;background:var(--creme-claro);
+  border:1px solid rgba(210,105,30,.6);border-radius:6px;box-shadow:var(--sombra);
+  transform:rotate(var(--giro,0deg));transition:transform .35s ease;
+}
+.recebido:hover{transform:rotate(0deg) translateY(-6px)}
+.recebido img{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;border-radius:3px}
+.recebido::before{ /* fitinha dourada */
+  content:"";position:absolute;top:-10px;left:50%;width:70px;height:20px;z-index:1;
+  transform:translateX(-50%) rotate(-4deg);
+  background:rgba(201,162,74,.55);border-left:2px dashed rgba(251,247,234,.7);border-right:2px dashed rgba(251,247,234,.7);
+}
+.recebido-maior{z-index:1}
+.recebido:not(.recebido-maior){margin-left:-28px;margin-top:60px}
+@media (max-width:760px){
+  .recebidos{padding:36px 0 4px}
+  .recebidos-grade{grid-template-columns:1fr;gap:18px}
+  .recebidos-texto .script{font-size:1.5rem}
+  .recebidos-frase{font-size:1.3rem}
+  .recebidos-texto .ornamento{margin-top:12px}
+  .recebidos-fotos{max-width:360px;margin:0 auto;gap:8px}
+  .recebido{padding:5px 5px 16px}
+  .recebido::before{width:50px;height:15px;top:-7px}
+  .recebido:not(.recebido-maior){margin-left:-18px;margin-top:40px}
+}
 .faixa-marcas{
   background:var(--verde);color:var(--creme);overflow:hidden;
   border-block:3px double var(--rosa);padding:10px 0;
@@ -1231,6 +1267,25 @@ a.tocar-video{display:block}
       <div class="faixa-trilho">
         <ul class="faixa-lista" id="faixa-lista"></ul>
         <ul class="faixa-lista" id="faixa-lista-copia" aria-hidden="true"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECEBIDOS: fotos com as caixas das marcas (pasta "recebidos"), logo depois da faixa de logos -->
+  <section class="recebidos" aria-label="Recebidos das marcas">
+    <div class="conteiner recebidos-grade">
+      <div class="recebidos-texto revelar">
+        <span class="script">recebidos com carinho</span>
+        <p class="recebidos-frase">Cada caixinha é uma marca que <em>confiou no meu trabalho</em>.</p>
+        <div class="ornamento" aria-hidden="true">✦</div>
+      </div>
+      <div class="recebidos-fotos revelar" style="--atraso:.15s">
+        <figure class="recebido recebido-maior" style="--giro:-3deg">
+          <img src="recebidos/abracando-caixas.jpg" alt="Walquíria rindo de olhos fechados, abraçando uma pilha de caixas de marcas" width="900" height="1351" loading="lazy">
+        </figure>
+        <figure class="recebido" style="--giro:3.5deg">
+          <img src="recebidos/pilha-de-caixas.jpg" alt="Walquíria sentada no tapete atrás de uma pilha de caixas de marcas, olhando de lado" width="900" height="1351" loading="lazy">
+        </figure>
       </div>
     </div>
   </section>
