@@ -957,7 +957,7 @@ a.tocar-video{display:block}
    encerrados = pastas mais baixas, 2 por linha
    ========================================================= */
 @media (max-width:600px){
-  .perfis-grade{gap:18px 8px;padding-top:8px}
+  .perfis-grade{grid-template-columns:repeat(var(--colunas-cel,3),minmax(0,150px));justify-content:center;gap:22px 18px;padding-top:8px}
   .perfil{
     padding:5px 5px 8px;border-radius:3px;border:1px solid rgba(210,105,30,.55);
     background:var(--creme-claro);box-shadow:var(--sombra);
@@ -972,9 +972,9 @@ a.tocar-video{display:block}
   #perfis-grade > li:nth-child(4n+3) .perfil{transform:rotate(-1.2deg)}
   #perfis-grade > li:nth-child(4n+4) .perfil{transform:rotate(2.4deg)}
   .perfil .perfil-foto{width:100%;height:auto;aspect-ratio:1;border-radius:2px;box-shadow:none;margin:0 0 6px}
-  .perfil .tag{border:0;padding:0;margin:0 0 1px;font-size:.45rem;letter-spacing:.06em;color:var(--rosa)}
-  .perfil h3{font-size:.62rem;line-height:1.2}
-  .perfil .pasta-campanha{font-size:.8rem;margin-top:0}
+  .perfil .tag{border:0;padding:0;margin:0 0 2px;font-size:.52rem;letter-spacing:.06em;color:var(--rosa)}
+  .perfil h3{font-size:.76rem;line-height:1.2}
+  .perfil .pasta-campanha{font-size:.95rem;margin-top:1px}
   .perfil .perfil-ver{display:none}
 
   .pastas-grade{gap:22px 10px}
@@ -1815,7 +1815,7 @@ const DEPOIMENTOS = [
     return Math.min(max, n);
   };
   const perfisAtivos = PERFIS_CANVAS.filter((p) => !p.encerrada);
-  $('#perfis-grade').style.setProperty('--colunas-cel', colunasIguais(perfisAtivos.length, 4));
+  $('#perfis-grade').style.setProperty('--colunas-cel', colunasIguais(perfisAtivos.length, 3));
   const perfisEncerrados = PERFIS_CANVAS.filter((p) => p.encerrada);
   $('#perfis-grade').innerHTML = perfisAtivos.map((p, i) => {
     const externo = p.link && p.link !== '#';
