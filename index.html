@@ -557,6 +557,13 @@ a.trabalho:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
   .pasta-video .icone-play svg{width:20px;height:20px;margin-left:3px}
   .pasta-video-views{font-size:1rem;margin-top:6px;line-height:1.15}
   .pasta-video-views small{display:block;font-size:.9rem}
+  /* 4 por linha: tudo um pouco menor */
+  .pasta-aberta[data-colunas-cel="4"] .pasta-videos{gap:8px;padding-inline:10px}
+  .pasta-aberta[data-colunas-cel="4"] .pasta-video{border-radius:8px}
+  .pasta-aberta[data-colunas-cel="4"] .pasta-video .icone-play{width:32px;height:32px}
+  .pasta-aberta[data-colunas-cel="4"] .pasta-video .icone-play svg{width:15px;height:15px;margin-left:2px}
+  .pasta-aberta[data-colunas-cel="4"] .pasta-video-views{font-size:.78rem}
+  .pasta-aberta[data-colunas-cel="4"] .pasta-video-views small{font-size:.72rem}
 }
 .cabeca-videos-canvas{text-align:center;margin:clamp(56px,8vw,88px) 0 32px}
 .cabeca-videos-canvas.primeira{margin-top:0}
@@ -1967,7 +1974,9 @@ const DEPOIMENTOS = [
     /* colunas: até 4 no computador e 3 no celular, com todas as linhas iguais.
        Ex.: 6 vídeos = 3 e 3; 8 vídeos = 4 e 4 (2 por linha no celular). */
     pastaAberta.style.setProperty('--colunas-pc', colunasIguais(p.videos.length, 4));
-    pastaAberta.style.setProperty('--colunas-cel', colunasIguais(p.videos.length, 3));
+    const colunasCel = colunasIguais(p.videos.length, 4);
+    pastaAberta.style.setProperty('--colunas-cel', colunasCel);
+    pastaAberta.dataset.colunasCel = colunasCel;
     listaPasta.innerHTML = ordenaVideos(p.videos).map((v, i) => `
       <li>
         <div class="pasta-video">
