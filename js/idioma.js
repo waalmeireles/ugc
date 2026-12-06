@@ -20,6 +20,10 @@
     'Serviços': 'Services',
     'Depoimentos': 'Testimonials',
     'Contato': 'Contact',
+
+    /* decoração de Natal (js/natal.js, só até 25/12/2026) */
+    'Feliz Natal': 'Merry Christmas',
+    'boas festas!': 'happy holidays!',
     'Walquíria Meireles, voltar ao início': 'Walquíria Meireles, back to the top',
     'Abrir menu': 'Open menu',
     'Fechar menu': 'Close menu',

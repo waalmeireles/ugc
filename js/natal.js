@@ -215,7 +215,7 @@
     '.natal-espia svg{display:block;width:100%}' +
     '.natal-cena{position:relative;overflow:hidden;padding:30px 12px 0;text-align:center;' +
       'background:linear-gradient(180deg,rgba(47,107,69,0) 0%,rgba(47,107,69,.07) 100%)}' +
-    '.natal-frase{margin:0 auto 6px;font-family:' + (d.fonte || 'inherit') + ';font-size:clamp(1.6rem,4.4vw,2.6rem);line-height:1.1;color:' + VERMELHO + '}' +
+    '.natal-frase{margin:0 auto 6px;font-family:' + (d.fonte || 'inherit') + ';font-size:clamp(1.1rem,2.4vw,1.55rem);line-height:1.1;color:' + VERMELHO + '}' +
     '.natal-frase span{color:' + VERDE + '}' +
     '.natal-sub{margin:0 auto 4px;font-size:.95rem;opacity:.8}' +
     '.natal-palco{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:clamp(6px,2vw,26px);max-width:1100px;margin:0 auto;padding:0 8px}' +
