@@ -926,6 +926,24 @@ a.tocar-video{display:block}
 .contato-texto h2{font-size:clamp(2.4rem,5.5vw,3.8rem);color:var(--verde);margin-bottom:.4em}
 .contato-texto > p{color:var(--tinta-suave);font-size:1.1rem}
 .contato-botoes{display:grid;gap:12px;margin:28px 0}.contato-botoes .botao{justify-content:flex-start}
+/* formulário de recado (vai para a base de marcas do painel) */
+.form-contato{margin:8px 0 0;padding:20px;background:var(--creme-claro);border:1px solid rgba(210,105,30,.5);border-radius:var(--raio);box-shadow:var(--sombra);text-align:left}
+.form-titulo{margin:0 0 12px;font-weight:600;color:var(--verde)}
+.form-grade{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.form-grade label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:500;color:var(--tinta-suave)}
+.form-grade label.inteiro{grid-column:1/-1}
+.form-grade input,.form-grade textarea{
+  font:inherit;font-size:.95rem;color:var(--tinta);padding:.6em .8em;border-radius:12px;border:1px solid rgba(111,78,55,.3);background:#fff;min-width:0;
+}
+.form-grade textarea{resize:vertical;min-height:84px}
+.form-grade input:focus,.form-grade textarea:focus{outline:2px solid var(--rosa);outline-offset:1px;border-color:transparent}
+.form-contato .botao{margin-top:14px;width:100%}
+.form-contato .botao:disabled{opacity:.6;cursor:wait}
+.form-aviso{margin:10px 0 0;font-size:.88rem;min-height:1.2em}
+.form-aviso.ok{color:#2f6b3a}
+.form-aviso.erro{color:#a8271f}
+.pote-de-mel{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.trabalho .trabalho-destaque{margin:.3em 0 0;font-size:.82rem;font-weight:600;color:var(--rosa)}
 /* contatos soltos embaixo da foto, centralizados com a moldura e com espaçamento igual */
 .info-lista{list-style:none;padding:0;margin:28px 0 0;text-align:center;font-size:.98rem;color:var(--tinta-suave);display:grid;gap:8px}
 .info-lista strong{color:var(--verde)}
@@ -1544,6 +1562,22 @@ a.tocar-video{display:block}
             Ver o TikTok
           </a>
         </div>
+
+        <!-- FORMULÁRIO: o recado chega direto na base de marcas do painel (como "Lead") -->
+        <form class="form-contato" id="form-contato" novalidate>
+          <p class="form-titulo">Prefere deixar um recado? Escreve aqui:</p>
+          <div class="form-grade">
+            <label>Marca ou empresa *<input name="nome" required maxlength="120" autocomplete="organization"></label>
+            <label>Instagram da marca<input name="instagram" maxlength="120" placeholder="@suamarca"></label>
+            <label>E-mail<input name="email" type="email" maxlength="160" autocomplete="email"></label>
+            <label>WhatsApp<input name="telefone" type="tel" maxlength="40" autocomplete="tel" placeholder="(00) 00000-0000"></label>
+            <label class="inteiro">Mensagem<textarea name="mensagem" rows="3" maxlength="1500" placeholder="Conta um pouco do produto e do que você precisa"></textarea></label>
+            <!-- campo escondido contra robôs: gente de verdade nunca preenche -->
+            <input class="pote-de-mel" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+          </div>
+          <button class="botao botao-cheio" type="submit">Enviar recado</button>
+          <p class="form-aviso" role="status" aria-live="polite"></p>
+        </form>
       </div>
 
       <!-- FOTO DO CONTATO: arquivo contato.jpg, na mesma moldura em arco do site -->
@@ -1883,7 +1917,7 @@ const DEPOIMENTOS = [
             <span class="icone-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
           </button>
         </div>
-        <div class="trabalho-info"><h3>${esc(t.nome)}</h3></div>
+        <div class="trabalho-info"><h3>${esc(t.nome)}</h3>${t.destaque ? `<p class="trabalho-destaque">✦ ${esc(t.destaque)}</p>` : ''}</div>
       </article>
     </li>`;
 
@@ -1895,9 +1929,14 @@ const DEPOIMENTOS = [
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>`;
 
+  /* Os vídeos são montados por esta função. Ela roda primeiro com a lista TRABALHOS lá de cima
+     e roda de novo quando chegam os vídeos cadastrados no painel (arquivo js/site.js). */
   const blocosNichos = $('#blocos-nichos');
+  let atualizadores = [];
+  const atualizaSetas = () => atualizadores.forEach((f) => f());
+  function montaTrabalhos(lista, jaVisivel) {
   blocosNichos.innerHTML = NICHOS.map((n) => {
-    const videos = TRABALHOS.filter((t) => t.nicho === n.id);
+    const videos = lista.filter((t) => t.nicho === n.id);
     if (!videos.length) return '';
     return `
       <div class="bloco-nicho revelar" data-nicho="${esc(n.id)}">
@@ -1909,6 +1948,39 @@ const DEPOIMENTOS = [
         </div>
       </div>`;
   }).join('');
+  if (jaVisivel) {
+    /* montado de novo depois que a página abriu: já aparece, e o filtro volta para "Todos" */
+    blocosNichos.querySelectorAll('.revelar').forEach((b) => b.classList.add('visivel'));
+    filtros.querySelectorAll('button.filtro').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filtro === 'todos')));
+  }
+
+  blocosNichos.querySelectorAll('.ph-video').forEach((ph) => {
+    ph.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') iniciaVideo(ph, true); });
+    ph.addEventListener('pointerleave', (e) => {
+      const iframe = ph.querySelector('iframe');
+      if (e.pointerType === 'mouse' && iframe) comandoVideo(iframe, 'pauseVideo');
+    });
+    ph.querySelector('.tocar-video').addEventListener('click', () => iniciaVideo(ph, false));
+  });
+
+  /* ---------- Carrosséis (um por nicho) ---------- */
+  atualizadores = [];
+  blocosNichos.querySelectorAll('.carrossel').forEach((carrossel) => {
+    const grade = $('.trabalhos-grade', carrossel);
+    const [anterior, proxima] = carrossel.querySelectorAll('.seta-carrossel');
+    const atualiza = () => {
+      const fim = grade.scrollWidth - grade.clientWidth - 4;
+      anterior.disabled = grade.scrollLeft <= 4;
+      proxima.disabled = grade.scrollLeft >= fim;
+    };
+    [anterior, proxima].forEach((s) => s.addEventListener('click', () => {
+      grade.scrollBy({ left: Number(s.dataset.direcao) * grade.clientWidth * 0.85 });
+    }));
+    grade.addEventListener('scroll', atualiza, { passive: true });
+    atualizadores.push(atualiza);
+    atualiza();
+  });
+  }
 
   /* ---------- Vídeos: tocam no próprio cartão ----------
      Com o mouse: começa sem som ao passar por cima e pausa ao sair.
@@ -1934,34 +2006,10 @@ const DEPOIMENTOS = [
     ph.appendChild(iframe);
   };
 
-  blocosNichos.querySelectorAll('.ph-video').forEach((ph) => {
-    ph.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') iniciaVideo(ph, true); });
-    ph.addEventListener('pointerleave', (e) => {
-      const iframe = ph.querySelector('iframe');
-      if (e.pointerType === 'mouse' && iframe) comandoVideo(iframe, 'pauseVideo');
-    });
-    ph.querySelector('.tocar-video').addEventListener('click', () => iniciaVideo(ph, false));
-  });
-
-  /* ---------- Carrosséis (um por nicho) ---------- */
-  const atualizadores = [];
-  blocosNichos.querySelectorAll('.carrossel').forEach((carrossel) => {
-    const grade = $('.trabalhos-grade', carrossel);
-    const [anterior, proxima] = carrossel.querySelectorAll('.seta-carrossel');
-    const atualiza = () => {
-      const fim = grade.scrollWidth - grade.clientWidth - 4;
-      anterior.disabled = grade.scrollLeft <= 4;
-      proxima.disabled = grade.scrollLeft >= fim;
-    };
-    [anterior, proxima].forEach((s) => s.addEventListener('click', () => {
-      grade.scrollBy({ left: Number(s.dataset.direcao) * grade.clientWidth * 0.85 });
-    }));
-    grade.addEventListener('scroll', atualiza, { passive: true });
-    atualizadores.push(atualiza);
-    atualiza();
-  });
-  const atualizaSetas = () => atualizadores.forEach((f) => f());
+  montaTrabalhos(TRABALHOS);
   window.addEventListener('resize', atualizaSetas);
+  /* o js/site.js chama isto quando os vídeos do painel chegam */
+  window.siteUGC = { montaTrabalhos: (lista) => montaTrabalhos(lista, true) };
 
   filtros.addEventListener('click', (e) => {
     const botao = e.target.closest('button.filtro');
@@ -2445,5 +2493,10 @@ const DEPOIMENTOS = [
   $('#ano').textContent = new Date().getFullYear();
 })();
 </script>
+<!-- Ligação com o painel: vídeos do banco, recados do formulário e contagem de visitas.
+     Carrega depois da página (defer), então nunca atrasa o site. Se o banco não responder, o site segue igual. -->
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="js/banco.js"></script>
+<script defer src="js/site.js"></script>
 </body>
 </html>

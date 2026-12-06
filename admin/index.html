@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel da Wal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="painel.css">
+</head>
+<!-- hidden: a página fica escondida até o script confirmar que você está logada -->
+<body hidden>
+<div class="app">
+
+  <!-- MENU LATERAL (no celular vira gaveta) -->
+  <aside class="menu" id="menu" aria-label="Menu do painel">
+    <div class="menu-topo">
+      <p class="menu-marca">Painel da Wal</p>
+      <a class="menu-site" href="../" target="_blank" rel="noopener">ver meu portfólio <span data-icone="externo"></span></a>
+    </div>
+    <nav class="menu-nav">
+      <p class="menu-grupo">meu site</p>
+      <a class="menu-item" href="#portfolio" data-aba="portfolio"><span data-icone="portfolio"></span>Portfólio</a>
+      <a class="menu-item" href="#marcas" data-aba="marcas"><span data-icone="marcas"></span>Marcas</a>
+      <p class="menu-grupo">minha rotina</p>
+      <a class="menu-item" href="#calendario" data-aba="calendario"><span data-icone="calendario"></span>Calendário</a>
+      <a class="menu-item" href="#campanhas" data-aba="campanhas"><span data-icone="campanhas"></span>Campanhas</a>
+      <a class="menu-item" href="#checklist" data-aba="checklist"><span data-icone="checklist"></span>Checklist</a>
+    </nav>
+    <div class="menu-rodape">
+      <p class="menu-email" id="menu-email"></p>
+      <button type="button" class="menu-sair" id="sair"><span data-icone="sair"></span>Sair</button>
+    </div>
+  </aside>
+  <div class="veu" id="veu" hidden></div>
+
+  <!-- CONTEÚDO -->
+  <main class="conteudo">
+    <header class="topo">
+      <button type="button" class="abre-menu" id="abre-menu" aria-label="Abrir menu" aria-controls="menu" aria-expanded="false"><span data-icone="menu"></span></button>
+      <h1 id="titulo-aba">Portfólio</h1>
+    </header>
+
+    <!-- avisos de tabela ou campo que faltou no banco -->
+    <div class="avisos" id="avisos" hidden></div>
+
+    <section class="aba" id="aba-portfolio" hidden></section>
+    <section class="aba" id="aba-marcas" hidden></section>
+    <section class="aba" id="aba-calendario" hidden></section>
+    <section class="aba" id="aba-campanhas" hidden></section>
+    <section class="aba" id="aba-checklist" hidden></section>
+  </main>
+</div>
+
+<div class="recado" id="recado" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/banco.js"></script>
+<script src="../js/biblioteca.js"></script>
+<script src="painel.js"></script>
+</body>
+</html>

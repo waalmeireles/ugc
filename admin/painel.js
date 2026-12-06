@@ -1,0 +1,1133 @@
+/* =========================================================
+   PAINEL DA WAL: funcionamento
+   Lê e grava no Supabase (ligação em ../js/banco.js).
+   Regra de ouro: se faltar uma tabela ou um campo no banco, o painel
+   avisa no topo e continua funcionando no resto.
+   ========================================================= */
+(async function () {
+  'use strict';
+
+  const banco = window.banco;
+  const LOGIN = '../login/';
+
+  /* ---------- 1. PRIMEIRA COISA: conferir a sessão ----------
+     A página nasce escondida (body hidden) e só aparece depois daqui. */
+  if (!banco) {
+    falhaGeral('Não consegui carregar a ligação com o banco. Confira a internet e recarregue a página.');
+    return;
+  }
+  let sessao = null;
+  try {
+    const { data } = await banco.auth.getSession();
+    sessao = data && data.session;
+  } catch (_) { /* sem internet: trata como sem sessão */ }
+  if (!sessao) { location.replace(LOGIN); return; }
+  banco.auth.onAuthStateChange((evento, s) => { if (evento === 'SIGNED_OUT' || !s) location.replace(LOGIN); });
+  document.body.hidden = false;
+
+  function falhaGeral(texto) {
+    document.body.innerHTML = `<div class="falha-geral cartao"><p>${texto}</p><p><a class="botao principal" href="${LOGIN}">Ir para o login</a></p></div>`;
+    document.body.hidden = false;
+  }
+
+  /* ---------- 2. AJUDANTES ---------- */
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  const moeda = (v) => num(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+  /* datas sempre no horário local, no formato AAAA-MM-DD */
+  const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const hojeISO = () => isoLocal(new Date());
+  const paraData = (iso) => { const [a, m, d] = String(iso).slice(0, 10).split('-').map(Number); return new Date(a, (m || 1) - 1, d || 1); };
+  const diasEntre = (deISO, ateISO) => Math.round((paraData(ateISO) - paraData(deISO)) / 86400000);
+  const dataBR = (iso) => { if (!iso) return ''; const [a, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}/${a}`; };
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+  /* ícones de traço */
+  const ICONES = {
+    portfolio: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+    marcas: '<path d="M3 21V8l6-4 6 4v13"/><path d="M15 21V11l6 3v7"/><path d="M7 10h4M7 14h4M7 18h4"/>',
+    calendario: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    campanhas: '<path d="M3 11v2a1 1 0 0 0 1 1h3l6 5V5L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/>',
+    checklist: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>',
+    sair: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 8l-4 4 4 4M6 12h11"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    mais: '<path d="M12 5v14M5 12h14"/>',
+    baixar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    busca: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+    olho: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    olhoFechado: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    editar: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m14 6 4 4"/>',
+    apagar: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    alca: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
+    estrela: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+    externo: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    conversa: '<path d="M4 20l1.5-4A8 8 0 1 1 9 19.5L4 20z"/>',
+    esquerda: '<path d="M15 5l-7 7 7 7"/>',
+    direita: '<path d="M9 5l7 7-7 7"/>',
+    fechar: '<path d="M6 6l12 12M18 6 6 18"/>',
+    play: '<path d="M7 5v14l12-7z"/>'
+  };
+  const ic = (nome) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ''}</svg>`;
+  $$('[data-icone]').forEach((el) => { el.outerHTML = ic(el.dataset.icone); });
+
+  /* recado rápido no rodapé da tela */
+  let recadoTempo;
+  function recado(texto, erro) {
+    const el = $('#recado');
+    el.textContent = texto;
+    el.className = 'recado' + (erro ? ' erro' : '');
+    el.hidden = false;
+    clearTimeout(recadoTempo);
+    recadoTempo = setTimeout(() => { el.hidden = true; }, erro ? 6000 : 2600);
+  }
+
+  /* ---------- 3. CONVERSA COM O BANCO (sem nunca derrubar o painel) ---------- */
+  const faltas = new Map(); /* tabela -> texto do aviso */
+
+  function explicaErro(tabela, erro) {
+    const codigo = String((erro && erro.code) || '');
+    const msg = String((erro && erro.message) || '');
+    const campo = (msg.match(/column\s+"?([\w.]+)"?/i) || msg.match(/'([\w]+)' column/i) || [])[1];
+    if (codigo === '42P01' || codigo === 'PGRST205' || /does not exist|could not find the table/i.test(msg) && !campo) {
+      return { falta: true, texto: `A tabela "${tabela}" não existe no banco.` };
+    }
+    if (codigo === '42703' || codigo === 'PGRST204' || campo) {
+      return { falta: true, texto: `Falta um campo na tabela "${tabela}"${campo ? `: "${campo.split('.').pop()}"` : ''}.` };
+    }
+    if (codigo === '42501' || /permission|row-level security/i.test(msg)) {
+      return { falta: false, texto: `O banco não deixou mexer na tabela "${tabela}". Confira se você está logada com waalmeireles@gmail.com e se o banco.sql foi rodado.` };
+    }
+    if (/jwt|token/i.test(msg) || (erro && erro.status === 401)) {
+      return { falta: false, sessao: true, texto: 'A sua sessão expirou. Entre de novo.' };
+    }
+    if (/fetch|network|failed to/i.test(msg)) {
+      return { falta: false, texto: 'Sem conexão com o banco. Confira a internet.' };
+    }
+    return { falta: false, texto: `Não deu certo na tabela "${tabela}". Tente de novo.` };
+  }
+
+  function mostraAvisos() {
+    const el = $('#avisos');
+    if (!faltas.size) { el.hidden = true; el.innerHTML = ''; return; }
+    el.innerHTML = `<strong>Faltou alguma coisa no banco de dados</strong>
+      <ul>${[...faltas.values()].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+      <p>O resto do painel continua funcionando. Para resolver, rode de novo o arquivo banco.sql no Supabase (SQL Editor) e recarregue esta página.</p>`;
+    el.hidden = false;
+  }
+
+  async function ler(tabela, montaConsulta) {
+    try {
+      const base = banco.from(tabela);
+      const consulta = montaConsulta ? montaConsulta(base) : base.select('*');
+      const { data, error } = await consulta;
+      if (error) throw error;
+      faltas.delete(tabela);
+      mostraAvisos();
+      return data || [];
+    } catch (erro) {
+      const e = explicaErro(tabela, erro);
+      if (e.sessao) { location.replace(LOGIN); return null; }
+      faltas.set(tabela, e.texto);
+      mostraAvisos();
+      return null;
+    }
+  }
+
+  /* grava (insere, altera ou apaga). Devolve true se deu certo. */
+  async function grava(tabela, acao, valores, id) {
+    try {
+      let q = banco.from(tabela);
+      if (acao === 'inserir') q = q.insert(valores);
+      else if (acao === 'alterar') q = q.update(valores).eq('id', id);
+      else if (acao === 'apagar') q = q.delete().eq('id', id);
+      const { error } = await q;
+      if (error) throw error;
+      return true;
+    } catch (erro) {
+      const e = explicaErro(tabela, erro);
+      if (e.falta) { faltas.set(tabela, e.texto); mostraAvisos(); }
+      recado(e.texto, true);
+      return false;
+    }
+  }
+
+  /* ---------- 4. DADOS ---------- */
+  const dados = { videos: null, marcas: null, calendario: null, campanhas: null, visitas: null, marcados: new Set() };
+
+  async function carregaVisitas() {
+    const inicio = new Date(); inicio.setHours(0, 0, 0, 0); inicio.setDate(inicio.getDate() - 13);
+    dados.visitas = await ler('visitas', (q) => q.select('*').gte('data', inicio.toISOString()).limit(20000));
+  }
+  async function carregaMarcados() {
+    const linhas = await ler('marcados');
+    dados.marcados = new Set((linhas || []).map((l) => l.chave));
+  }
+  const CARREGA = {
+    videos: async () => { dados.videos = await ler('videos'); },
+    marcas: async () => { dados.marcas = await ler('marcas'); },
+    calendario: async () => { dados.calendario = await ler('calendario'); },
+    campanhas: async () => { dados.campanhas = await ler('campanhas'); },
+    visitas: carregaVisitas,
+    marcados: carregaMarcados
+  };
+  const recarrega = async (...tabelas) => { await Promise.all(tabelas.map((t) => CARREGA[t]())); desenha(); };
+
+  /* ---------- 5. JANELA DE FORMULÁRIO (usada em todas as abas) ---------- */
+  function janela({ titulo, corpo, larga, aoAbrir }) {
+    const d = document.createElement('dialog');
+    d.className = 'janela' + (larga ? ' larga' : '');
+    d.innerHTML = `<div class="janela-cabeca"><h2>${esc(titulo)}</h2>
+      <button type="button" class="icone-botao" data-fecha aria-label="Fechar">${ic('fechar')}</button></div>${corpo}`;
+    document.body.appendChild(d);
+    d.addEventListener('close', () => d.remove());
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-fecha]')) d.close(); });
+    d.showModal();
+    if (aoAbrir) aoAbrir(d);
+    return d;
+  }
+
+  /* campos: [{ nome, rotulo, tipo, opcoes:[[valor, texto]], obrigatorio, meia, dica, sugestoes, passo }] */
+  function formulario({ titulo, campos, valores = {}, aoSalvar, aoApagar, textoApagar }) {
+    const htmlCampo = (c) => {
+      const v = valores[c.nome];
+      const id = 'f-' + c.nome;
+      const req = c.obrigatorio ? ' required' : '';
+      let entrada;
+      if (c.tipo === 'select') {
+        entrada = `<select class="campo" id="${id}" name="${c.nome}"${req}>${c.opcoes.map(([valor, texto]) =>
+          `<option value="${esc(valor)}"${String(v ?? c.padrao ?? '') === String(valor) ? ' selected' : ''}>${esc(texto)}</option>`).join('')}</select>`;
+      } else if (c.tipo === 'textarea') {
+        entrada = `<textarea class="campo" id="${id}" name="${c.nome}"${req}>${esc(v ?? '')}</textarea>`;
+      } else if (c.tipo === 'caixa') {
+        return `<label class="caixa${c.meia ? ' meia' : ''}"><input type="checkbox" name="${c.nome}"${(v ?? c.padrao) ? ' checked' : ''}> ${esc(c.rotulo)}</label>`;
+      } else {
+        const lista = c.sugestoes ? ` list="${id}-lista"` : '';
+        entrada = `<input class="campo" id="${id}" name="${c.nome}" type="${c.tipo || 'text'}"${c.passo ? ` step="${c.passo}" min="0"` : ''}${lista} value="${esc(v ?? c.padrao ?? '')}"${c.placeholder ? ` placeholder="${esc(c.placeholder)}"` : ''}${req}>`
+          + (c.sugestoes ? `<datalist id="${id}-lista">${c.sugestoes.map((s) => `<option value="${esc(s)}">`).join('')}</datalist>` : '');
+      }
+      return `<label class="${c.meia ? 'meia' : ''}" for="${id}">${esc(c.rotulo)}${c.obrigatorio ? ' *' : ''}${entrada}${c.dica ? `<span class="dica-campo">${esc(c.dica)}</span>` : ''}</label>`;
+    };
+    const corpo = `<form novalidate>
+      <div class="janela-corpo"><p class="erro-janela" hidden></p><div class="campos">${campos.map(htmlCampo).join('')}</div></div>
+      <div class="janela-pe">
+        ${aoApagar ? `<button type="button" class="botao perigo" data-apaga>${ic('apagar')} Apagar</button>` : ''}
+        <button type="button" class="botao" data-fecha>Cancelar</button>
+        <button type="submit" class="botao principal">Salvar</button>
+      </div></form>`;
+    const d = janela({ titulo, corpo });
+    const form = $('form', d);
+    const erroEl = $('.erro-janela', d);
+    const primeiro = $('input:not([type=checkbox]),select,textarea', form);
+    if (primeiro) primeiro.focus();
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saida = {};
+      for (const c of campos) {
+        const el = form.elements[c.nome];
+        if (c.tipo === 'caixa') { saida[c.nome] = el.checked; continue; }
+        let v = el.value.trim();
+        if (c.obrigatorio && !v) { erroEl.textContent = `Preencha o campo "${c.rotulo}".`; erroEl.hidden = false; el.focus(); return; }
+        if (c.tipo === 'number') v = v === '' ? (c.padrao ?? null) : num(v.replace(',', '.'));
+        else if (v === '') v = null;
+        saida[c.nome] = v;
+      }
+      const botao = $('button[type=submit]', form);
+      botao.disabled = true;
+      const ok = await aoSalvar(saida);
+      botao.disabled = false;
+      if (ok) d.close();
+    });
+    const apaga = $('[data-apaga]', form);
+    if (apaga) apaga.addEventListener('click', async () => {
+      if (!confirm(textoApagar || 'Apagar este item? Isso não pode ser desfeito.')) return;
+      apaga.disabled = true;
+      const ok = await aoApagar();
+      apaga.disabled = false;
+      if (ok) d.close();
+    });
+    return d;
+  }
+
+  const pilulaExemplo = (linha) => (linha && linha.exemplo ? ' <span class="pilula exemplo">exemplo</span>' : '');
+  const semTabela = (tabela, texto) => `<p class="vazio">${esc(texto || `Esta parte depende da tabela "${tabela}", que não foi encontrada no banco. Veja o aviso no topo.`)}</p>`;
+
+  /* CSV que abre certinho no Excel: com acento (BOM) e separado por ponto e vírgula */
+  function baixaCSV(nomeArquivo, cabecalho, linhas) {
+    const celula = (v) => { const t = String(v == null ? '' : v); return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+    const texto = [cabecalho, ...linhas].map((l) => l.map(celula).join(';')).join('\r\n');
+    const blob = new Blob(['﻿' + texto], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${nomeArquivo}-${hojeISO()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  /* =========================================================
+     ABA 1: PORTFÓLIO
+     ========================================================= */
+  const NICHOS = [['pet', 'Pet'], ['tech', 'Tech e serviços'], ['beleza', 'Beleza e autocuidado'], ['moda', 'Moda e acessórios'], ['fitness', 'Fitness e bem-estar'], ['casa', 'Casa e decoração']];
+  const nichoNome = (id) => (NICHOS.find(([v]) => v === id) || [null, id || ''])[1];
+  const FORMATOS = ['Vídeo UGC', 'Corte para anúncio', 'Unboxing', 'Publi no perfil', 'UGC Canvas', 'Outro'];
+  const codigoYoutube = (link) => { const m = String(link || '').match(/(?:shorts\/|watch\?v=|youtu\.be\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; };
+  const ordemVideos = (a, b) => num(a.ordem) - num(b.ordem) || String(a.criado_em || '').localeCompare(String(b.criado_em || ''));
+
+  function desenhaPortfolio() {
+    const el = $('#aba-portfolio');
+    const visitas = dados.visitas || [];
+    const videos = (dados.videos || []).slice().sort(ordemVideos);
+    const noAr = videos.filter((v) => v.visivel !== false && !v.exemplo && codigoYoutube(v.link));
+
+    /* visitas por dia: últimos 14 dias */
+    const dias = [];
+    for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); dias.push({ iso: isoLocal(d), dia: d.getDate(), n: 0 }); }
+    const porDia = new Map(dias.map((d) => [d.iso, d]));
+    const origens = new Map();
+    visitas.forEach((v) => {
+      const dia = porDia.get(isoLocal(new Date(v.data)));
+      if (dia) dia.n += 1;
+      const o = (v.origem || 'Direto').trim() || 'Direto';
+      origens.set(o, (origens.get(o) || 0) + 1);
+    });
+    const total14 = dias.reduce((s, d) => s + d.n, 0);
+    const hoje = dias[dias.length - 1].n;
+    const rankOrigens = [...origens.entries()].sort((a, b) => b[1] - a[1]);
+
+    const porNicho = new Map();
+    noAr.forEach((v) => porNicho.set(v.nicho, (porNicho.get(v.nicho) || 0) + 1));
+    const nichoForte = [...porNicho.entries()].sort((a, b) => b[1] - a[1])[0];
+
+    const semVisitas = dados.visitas === null ? 'Sem dados' : null;
+    el.innerHTML = `
+      <dl class="numeros" style="--colunas:5">
+        <div><dt>Visitas em 14 dias</dt><dd>${semVisitas || total14}</dd></div>
+        <div><dt>Visitas hoje</dt><dd>${semVisitas || hoje}</dd></div>
+        <div><dt>Vídeos no ar</dt><dd>${dados.videos === null ? 'Sem dados' : noAr.length}</dd></div>
+        <div><dt>Nicho mais forte</dt><dd title="O nicho com mais vídeos no ar">${nichoForte ? `${esc(nichoNome(nichoForte[0]))}<small>${plural(nichoForte[1], 'vídeo', 'vídeos')}</small>` : 'Sem dados'}</dd></div>
+        <div><dt>De onde mais vêm</dt><dd>${rankOrigens.length ? `${esc(rankOrigens[0][0])}<small>${plural(rankOrigens[0][1], 'visita', 'visitas')}</small>` : 'Sem dados'}</dd></div>
+      </dl>
+      <div class="duas-colunas">
+        <div class="cartao">
+          <div class="cartao-titulo"><h2>Visitas nos últimos 14 dias</h2></div>
+          ${dados.visitas === null ? semTabela('visitas') : total14 === 0
+            ? '<p class="vazio">Quando as pessoas começarem a visitar o seu portfólio, cada dia dos últimos 14 vira uma barrinha aqui, mostrando quantas visitas chegaram.</p>'
+            : graficoVisitas(dias)}
+        </div>
+        <div class="cartao">
+          <div class="cartao-titulo"><h2>Por onde chegaram</h2></div>
+          ${dados.visitas === null ? semTabela('visitas') : rankOrigens.length
+            ? `<ul class="origens">${rankOrigens.slice(0, 8).map(([nome, n]) => {
+                const pct = Math.round((n / total14) * 100) || 0;
+                return `<li><span>${esc(nome)}</span><b>${n} <small>(${pct}%)</small></b><span class="trilho"><span style="width:${pct}%"></span></span></li>`;
+              }).join('')}</ul>`
+            : '<p class="vazio">Aqui vai aparecer de onde as pessoas vieram: Instagram, link da bio, Google ou direto pelo endereço.</p>'}
+        </div>
+      </div>
+      <div class="cartao">
+        <div class="cartao-titulo">
+          <h2>Meus vídeos</h2>
+          <button type="button" class="botao principal" data-novo-video>${ic('mais')} Adicionar vídeo</button>
+        </div>
+        <p class="nota" style="margin-bottom:10px">${noAr.length
+          ? 'O site mostra estes vídeos, nesta ordem. Arraste pela alcinha para mudar a ordem, e use o olhinho para mostrar ou esconder.'
+          : 'Enquanto não houver nenhum vídeo visível aqui (sem contar o exemplo), o site continua mostrando a lista antiga. O site só mostra vídeos do YouTube.'}</p>
+        ${dados.videos === null ? semTabela('videos') : videos.length ? tabelaVideos(videos) : '<p class="vazio">Nenhum vídeo ainda. Clique em "Adicionar vídeo".</p>'}
+      </div>`;
+
+    $('[data-novo-video]', el).addEventListener('click', () => editaVideo());
+    ligaGrafico(el);
+    ligaTabelaVideos(el);
+  }
+
+  function graficoVisitas(dias) {
+    const maximo = Math.max(1, ...dias.map((d) => d.n));
+    const topo = Math.max(1, Math.ceil(maximo / 2) * 2); /* escala com número redondo */
+    const hojeIdx = dias.length - 1;
+    return `<div class="grafico" role="img" aria-label="Visitas por dia nos últimos 14 dias. Total: ${dias.reduce((s, d) => s + d.n, 0)}.">
+      <div class="grafico-area">
+        <div class="grafico-guia" style="top:0"><span>${topo}</span></div>
+        <div class="grafico-guia" style="top:50%"><span>${topo / 2 % 1 ? '' : topo / 2}</span></div>
+        ${dias.map((d, i) => `<div class="coluna${i === hojeIdx ? ' hoje' : ''}" tabindex="0" data-dica="${dataBR(d.iso).slice(0, 5)}${i === hojeIdx ? ' (hoje)' : ''}: ${plural(d.n, 'visita', 'visitas')}">
+          <div class="barra" style="height:${(d.n / topo) * 100}%"></div></div>`).join('')}
+      </div>
+      <div class="grafico-rotulos" aria-hidden="true">${dias.map((d, i) => `<span class="${i === hojeIdx ? 'hoje' : ''}">${i === hojeIdx ? 'hoje' : d.dia}</span>`).join('')}</div>
+      <table class="sr"><caption>Visitas por dia</caption><tbody>${dias.map((d) => `<tr><td>${dataBR(d.iso)}</td><td>${d.n}</td></tr>`).join('')}</tbody></table>
+    </div>`;
+  }
+
+  function ligaGrafico(el) {
+    const area = $('.grafico', el);
+    if (!area) return;
+    let dica = null;
+    const mostra = (coluna) => {
+      if (!dica) { dica = document.createElement('div'); dica.className = 'dica'; area.appendChild(dica); }
+      dica.textContent = coluna.dataset.dica;
+      const r = coluna.getBoundingClientRect(), base = area.getBoundingClientRect();
+      const barra = $('.barra', coluna).getBoundingClientRect();
+      dica.style.left = `${r.left - base.left + r.width / 2}px`;
+      dica.style.top = `${barra.top - base.top}px`;
+    };
+    const esconde = () => { if (dica) { dica.remove(); dica = null; } };
+    $$('.coluna', area).forEach((c) => {
+      c.addEventListener('pointerenter', () => mostra(c));
+      c.addEventListener('focus', () => mostra(c));
+      c.addEventListener('pointerleave', esconde);
+      c.addEventListener('blur', esconde);
+    });
+  }
+
+  function tabelaVideos(videos) {
+    return `<div class="tabela-caixa"><table>
+      <thead><tr><th class="curto"><span class="sr">Ordem</span></th><th>Vídeo</th><th>Nicho</th><th>Formato</th><th>Destaque</th><th class="curto"><span class="sr">Ações</span></th></tr></thead>
+      <tbody>${videos.map((v) => {
+        const visivel = v.visivel !== false;
+        const yt = codigoYoutube(v.link);
+        return `<tr data-id="${esc(v.id)}" class="${visivel ? '' : 'escondido'}">
+          <td class="curto"><button type="button" class="icone-botao alca" aria-label="Arrastar para mudar a ordem (ou use as setas do teclado)">${ic('alca')}</button></td>
+          <td><b style="font-weight:500">${esc(v.titulo)}</b>${pilulaExemplo(v)}<span class="sub">${esc(v.marca || '')}${v.marca && !yt ? ' · ' : ''}${yt ? '' : 'não é link do YouTube, não aparece no site'}</span></td>
+          <td>${esc(nichoNome(v.nicho))}</td>
+          <td>${esc(v.formato || '')}</td>
+          <td>${esc(v.destaque || '')}</td>
+          <td class="curto"><div class="acoes">
+            ${v.link ? `<a class="icone-botao" href="${esc(v.link)}" target="_blank" rel="noopener" aria-label="Abrir o vídeo">${ic('externo')}</a>` : ''}
+            <button type="button" class="icone-botao olho${visivel ? '' : ' desligado'}" data-olho aria-pressed="${visivel}" aria-label="${visivel ? 'Visível no site. Clique para esconder' : 'Escondido do site. Clique para mostrar'}" title="${visivel ? 'Visível no site' : 'Escondido do site'}">${ic(visivel ? 'olho' : 'olhoFechado')}</button>
+            <button type="button" class="icone-botao" data-edita aria-label="Editar">${ic('editar')}</button>
+            <button type="button" class="icone-botao" data-apaga aria-label="Apagar">${ic('apagar')}</button>
+          </div></td></tr>`;
+      }).join('')}</tbody></table></div>`;
+  }
+
+  function ligaTabelaVideos(el) {
+    const tbody = $('tbody', $('.tabela-caixa', el) || document.createElement('div'));
+    if (!tbody) return;
+    const achaVideo = (tr) => (dados.videos || []).find((v) => String(v.id) === tr.dataset.id);
+
+    tbody.addEventListener('click', async (e) => {
+      const tr = e.target.closest('tr[data-id]');
+      if (!tr) return;
+      const v = achaVideo(tr);
+      if (!v) return;
+      if (e.target.closest('[data-olho]')) {
+        if (await grava('videos', 'alterar', { visivel: v.visivel === false }, v.id)) {
+          recado(v.visivel === false ? 'Vídeo visível no site.' : 'Vídeo escondido do site.');
+          recarrega('videos');
+        }
+      } else if (e.target.closest('[data-edita]')) {
+        editaVideo(v);
+      } else if (e.target.closest('[data-apaga]')) {
+        if (confirm(`Apagar o vídeo "${v.titulo}"? Isso não pode ser desfeito.`) && await grava('videos', 'apagar', null, v.id)) {
+          recado('Vídeo apagado.'); recarrega('videos');
+        }
+      }
+    });
+
+    /* arrastar pela alcinha (funciona com mouse e com o dedo) */
+    $$('.alca', tbody).forEach((alca) => {
+      alca.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const linha = alca.closest('tr');
+        linha.classList.add('arrastando');
+        alca.setPointerCapture(e.pointerId);
+        const mover = (ev) => {
+          const alvo = document.elementFromPoint(ev.clientX, ev.clientY);
+          const tr = alvo && alvo.closest('tr[data-id]');
+          if (!tr || tr === linha || tr.parentNode !== tbody) return;
+          const r = tr.getBoundingClientRect();
+          tbody.insertBefore(linha, ev.clientY > r.top + r.height / 2 ? tr.nextSibling : tr);
+        };
+        const soltar = () => {
+          alca.removeEventListener('pointermove', mover);
+          alca.removeEventListener('pointerup', soltar);
+          alca.removeEventListener('pointercancel', soltar);
+          linha.classList.remove('arrastando');
+          salvaOrdem(tbody);
+        };
+        alca.addEventListener('pointermove', mover);
+        alca.addEventListener('pointerup', soltar);
+        alca.addEventListener('pointercancel', soltar);
+      });
+      /* pelo teclado: setas para cima e para baixo */
+      alca.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        e.preventDefault();
+        const linha = alca.closest('tr');
+        const vizinho = e.key === 'ArrowUp' ? linha.previousElementSibling : linha.nextElementSibling;
+        if (!vizinho) return;
+        tbody.insertBefore(linha, e.key === 'ArrowUp' ? vizinho : vizinho.nextSibling);
+        alca.focus();
+        salvaOrdem(tbody);
+      });
+    });
+  }
+
+  let ordemTempo;
+  function salvaOrdem(tbody) {
+    clearTimeout(ordemTempo);
+    ordemTempo = setTimeout(async () => {
+      const ids = $$('tr[data-id]', tbody).map((tr) => tr.dataset.id);
+      const mudancas = ids.map((id, i) => ({ id, ordem: i + 1 }))
+        .filter(({ id, ordem }) => { const v = dados.videos.find((x) => String(x.id) === id); return v && num(v.ordem) !== ordem; });
+      if (!mudancas.length) return;
+      const resultados = await Promise.all(mudancas.map(({ id, ordem }) => grava('videos', 'alterar', { ordem }, id)));
+      if (resultados.every(Boolean)) recado('Ordem salva. O site já mostra assim.');
+      recarrega('videos');
+    }, 350);
+  }
+
+  function editaVideo(v) {
+    const novo = !v;
+    const maiorOrdem = Math.max(0, ...(dados.videos || []).map((x) => num(x.ordem)));
+    formulario({
+      titulo: novo ? 'Adicionar vídeo' : 'Editar vídeo',
+      valores: v || { visivel: true, ordem: maiorOrdem + 1 },
+      campos: [
+        { nome: 'titulo', rotulo: 'Título', obrigatorio: true, dica: 'É o nome que aparece embaixo do vídeo no site.' },
+        { nome: 'link', rotulo: 'Link do vídeo', tipo: 'url', obrigatorio: true, placeholder: 'https://youtube.com/shorts/...', dica: 'O site mostra vídeos do YouTube (Shorts ou normais).' },
+        { nome: 'nicho', rotulo: 'Nicho', tipo: 'select', opcoes: NICHOS, meia: true },
+        { nome: 'formato', rotulo: 'Formato', tipo: 'select', opcoes: [['', 'Escolha...'], ...FORMATOS.map((f) => [f, f])], meia: true },
+        { nome: 'marca', rotulo: 'Marca', meia: true, sugestoes: (dados.marcas || []).filter((m) => !m.exemplo).map((m) => m.nome) },
+        { nome: 'destaque', rotulo: 'Destaque', meia: true, placeholder: 'Ex: 2,4M views' },
+        { nome: 'visivel', rotulo: 'Mostrar no site', tipo: 'caixa' }
+      ],
+      aoSalvar: async (f) => {
+        if (f.link && !/^https?:\/\//i.test(f.link)) f.link = 'https://' + f.link;
+        const ok = novo ? await grava('videos', 'inserir', { ...f, ordem: maiorOrdem + 1 }) : await grava('videos', 'alterar', f, v.id);
+        if (ok) { recado(novo ? 'Vídeo adicionado.' : 'Vídeo salvo.'); recarrega('videos'); }
+        return ok;
+      },
+      aoApagar: novo ? null : async () => { const ok = await grava('videos', 'apagar', null, v.id); if (ok) { recado('Vídeo apagado.'); recarrega('videos'); } return ok; }
+    });
+  }
+
+  /* =========================================================
+     ABA 2: MARCAS
+     ========================================================= */
+  const SITUACOES = [['lead', 'Lead'], ['conversando', 'Conversando'], ['cliente', 'Cliente'], ['parada', 'Parada']];
+  const situacaoNome = (s) => (SITUACOES.find(([v]) => v === s) || [null, s || 'Lead'])[1];
+  const filtroMarcas = { busca: '', situacao: '' };
+  const arroba = (ig) => String(ig || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '');
+  const whatsapp = (tel) => { let d = String(tel || '').replace(/\D/g, ''); if (!d) return ''; if (d.length <= 11) d = '55' + d; return 'https://wa.me/' + d; };
+
+  function desenhaMarcas() {
+    const el = $('#aba-marcas');
+    const todas = dados.marcas || [];
+    const contaSit = (s) => todas.filter((m) => !m.exemplo && (m.situacao || 'lead') === s).length;
+    el.innerHTML = `
+      <div class="ferramentas">
+        <label class="busca"><span class="sr">Buscar</span>${ic('busca')}<input type="search" placeholder="Buscar por nome, @ ou e-mail" value="${esc(filtroMarcas.busca)}" data-busca></label>
+        <select class="campo" data-situacao aria-label="Filtrar por situação">
+          <option value="">Todas as situações</option>
+          ${SITUACOES.map(([v, t]) => `<option value="${v}"${filtroMarcas.situacao === v ? ' selected' : ''}>${t} (${contaSit(v)})</option>`).join('')}
+        </select>
+        <span class="espaco"></span>
+        <button type="button" class="botao" data-csv>${ic('baixar')} Baixar CSV</button>
+        <button type="button" class="botao principal" data-nova>${ic('mais')} Adicionar marca</button>
+      </div>
+      <div data-lista></div>`;
+
+    const lista = $('[data-lista]', el);
+    const pinta = () => {
+      if (dados.marcas === null) { lista.innerHTML = semTabela('marcas'); return; }
+      const busca = semAcento(filtroMarcas.busca);
+      const filtradas = todas
+        .filter((m) => !filtroMarcas.situacao || (m.situacao || 'lead') === filtroMarcas.situacao)
+        .filter((m) => !busca || [m.nome, m.instagram, m.email].some((c) => semAcento(c).includes(busca)))
+        .sort((a, b) => String(b.ultimo_contato || b.criado_em || '').localeCompare(String(a.ultimo_contato || a.criado_em || '')));
+      if (!todas.length) { lista.innerHTML = '<p class="vazio">Nenhuma marca ainda. Clique em "Adicionar marca", ou espere o primeiro recado do formulário do site.</p>'; return; }
+      if (!filtradas.length) { lista.innerHTML = '<p class="vazio">Nenhuma marca encontrada com essa busca.</p>'; return; }
+      lista.innerHTML = `<p class="contagem" style="margin:0 0 6px">${plural(filtradas.length, 'marca', 'marcas')}</p>
+      <div class="tabela-caixa"><table>
+        <thead><tr><th>Marca</th><th>Instagram</th><th>E-mail</th><th>Telefone</th><th>Situação</th><th>Observação</th><th>Último contato</th></tr></thead>
+        <tbody>${filtradas.map((m) => {
+          const ig = arroba(m.instagram);
+          const wa = whatsapp(m.telefone);
+          const sit = m.situacao || 'lead';
+          return `<tr class="clicavel" data-id="${esc(m.id)}">
+            <td><b style="font-weight:500">${esc(m.nome)}</b>${pilulaExemplo(m)}${m.origem === 'site' ? ' <span class="pilula site">veio do site</span>' : ''}</td>
+            <td>${ig ? `<a class="link-discreto" href="https://instagram.com/${encodeURIComponent(ig)}" target="_blank" rel="noopener">@${esc(ig)}</a>` : ''}</td>
+            <td>${m.email ? `<a class="link-discreto" href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : ''}</td>
+            <td style="white-space:nowrap">${esc(m.telefone || '')}${wa ? ` <a class="icone-botao" href="${wa}" target="_blank" rel="noopener" aria-label="Abrir WhatsApp de ${esc(m.nome)}" title="Abrir WhatsApp">${ic('conversa')}</a>` : ''}</td>
+            <td><span class="pilula sit-${esc(sit)}">${esc(situacaoNome(sit))}</span></td>
+            <td><div class="trunca" title="${esc(m.obs || '')}">${esc(m.obs || '')}</div></td>
+            <td style="white-space:nowrap">${dataBR(m.ultimo_contato)}</td>
+          </tr>`;
+        }).join('')}</tbody></table></div>`;
+    };
+    pinta();
+
+    $('[data-busca]', el).addEventListener('input', (e) => { filtroMarcas.busca = e.target.value; pinta(); });
+    $('[data-situacao]', el).addEventListener('change', (e) => { filtroMarcas.situacao = e.target.value; pinta(); });
+    $('[data-nova]', el).addEventListener('click', () => editaMarca());
+    $('[data-csv]', el).addEventListener('click', () => {
+      const linhas = todas.filter((m) => !m.exemplo).map((m) => [m.nome, m.instagram, m.email, m.telefone, situacaoNome(m.situacao || 'lead'), m.obs, dataBR(m.ultimo_contato), m.origem === 'site' ? 'Site' : 'Painel']);
+      baixaCSV('marcas', ['Marca', 'Instagram', 'E-mail', 'Telefone', 'Situação', 'Observação', 'Último contato', 'Origem'], linhas);
+    });
+    lista.addEventListener('click', (e) => {
+      if (e.target.closest('a,button')) return;
+      const tr = e.target.closest('tr[data-id]');
+      const m = tr && todas.find((x) => String(x.id) === tr.dataset.id);
+      if (m) editaMarca(m);
+    });
+  }
+
+  function editaMarca(m) {
+    const novo = !m;
+    formulario({
+      titulo: novo ? 'Adicionar marca' : 'Editar marca',
+      valores: m || { situacao: 'lead', ultimo_contato: hojeISO() },
+      campos: [
+        { nome: 'nome', rotulo: 'Marca', obrigatorio: true },
+        { nome: 'instagram', rotulo: 'Instagram', meia: true, placeholder: '@marca' },
+        { nome: 'email', rotulo: 'E-mail', tipo: 'email', meia: true },
+        { nome: 'telefone', rotulo: 'Telefone', tipo: 'tel', meia: true, placeholder: '(61) 90000-0000' },
+        { nome: 'situacao', rotulo: 'Situação', tipo: 'select', opcoes: SITUACOES, meia: true },
+        { nome: 'ultimo_contato', rotulo: 'Último contato', tipo: 'date', meia: true },
+        { nome: 'obs', rotulo: 'Observação', tipo: 'textarea' }
+      ],
+      aoSalvar: async (f) => {
+        const ok = novo ? await grava('marcas', 'inserir', f) : await grava('marcas', 'alterar', f, m.id);
+        if (ok) { recado(novo ? 'Marca adicionada.' : 'Marca salva.'); recarrega('marcas'); }
+        return ok;
+      },
+      aoApagar: novo ? null : async () => { const ok = await grava('marcas', 'apagar', null, m.id); if (ok) { recado('Marca apagada.'); recarrega('marcas'); } return ok; },
+      textoApagar: m ? `Apagar a marca "${m.nome}"? Isso não pode ser desfeito.` : ''
+    });
+  }
+
+  /* =========================================================
+     ABA 3: CALENDÁRIO
+     ========================================================= */
+  const TIPOS_CAL = [['gravar', 'Gravar'], ['editar', 'Editar'], ['postar', 'Postar']];
+  const tipoCalNome = (t) => (t === 'prazo' ? 'Prazo de campanha' : (TIPOS_CAL.find(([v]) => v === t) || [null, t])[1]);
+  const cal = { mes: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(), tipo: 'todos' };
+  const ORDEM_TIPO = { gravar: 0, editar: 1, postar: 2, prazo: 3 };
+
+  /* tudo que aparece no calendário: os itens dele + os prazos das campanhas */
+  function itensCalendario() {
+    const itens = (dados.calendario || []).filter((c) => c.data).map((c) => ({
+      chave: 'c' + c.id, origem: 'calendario', linha: c, data: String(c.data).slice(0, 10),
+      tipo: c.tipo || 'gravar', titulo: c.titulo, marca: c.marca, feito: c.status === 'feito', exemplo: c.exemplo
+    }));
+    (dados.campanhas || []).filter((c) => c.prazo).forEach((c) => itens.push({
+      chave: 'p' + c.id, origem: 'campanha', linha: c, data: String(c.prazo).slice(0, 10),
+      tipo: 'prazo', titulo: 'Prazo: ' + (c.campanha || ''), marca: c.cliente, feito: c.status === 'Entregue', exemplo: c.exemplo, ativa: c.ativa !== false
+    }));
+    return itens;
+  }
+  const textoItem = (i) => `${i.titulo || ''}${i.marca ? ' · ' + i.marca : ''}${i.exemplo ? ' (exemplo)' : ''}`;
+
+  function desenhaCalendario() {
+    const el = $('#aba-calendario');
+    const hoje = hojeISO();
+    const todos = itensCalendario();
+    const visiveis = todos.filter((i) => cal.tipo === 'todos' || i.tipo === cal.tipo);
+    const porDia = new Map();
+    visiveis.forEach((i) => { if (!porDia.has(i.data)) porDia.set(i.data, []); porDia.get(i.data).push(i); });
+    porDia.forEach((l) => l.sort((a, b) => a.feito - b.feito || ORDEM_TIPO[a.tipo] - ORDEM_TIPO[b.tipo]));
+
+    const ano = cal.mes.getFullYear(), mes = cal.mes.getMonth();
+    const deslocamento = (new Date(ano, mes, 1).getDay() + 6) % 7; /* segunda = 0 */
+    const diasNoMes = new Date(ano, mes + 1, 0).getDate();
+    const semanas = Math.ceil((deslocamento + diasNoMes) / 7);
+    const celulas = [];
+    for (let i = 0; i < semanas * 7; i++) {
+      const d = new Date(ano, mes, 1 - deslocamento + i);
+      const iso = isoLocal(d);
+      const lista = porDia.get(iso) || [];
+      const fora = d.getMonth() !== mes;
+      celulas.push(`<div class="dia${fora ? ' fora' : ''}${iso === hoje ? ' hoje' : ''}" data-data="${iso}">
+        <div class="dia-topo"><span class="dia-num">${d.getDate()}</span>
+          <button type="button" class="dia-mais" data-adiciona aria-label="Adicionar em ${d.getDate()} de ${MESES[d.getMonth()]}">${ic('mais')}</button></div>
+        <ul class="itens">${lista.slice(0, 3).map((i) => `<li><button type="button" class="item t-${i.tipo}${i.feito ? ' feito' : ''}" data-item="${esc(i.chave)}" title="${esc(tipoCalNome(i.tipo) + ': ' + textoItem(i))}">${esc(textoItem(i))}</button></li>`).join('')}</ul>
+        ${lista.length > 3 ? `<button type="button" class="ver-mais" data-ver-dia>+${lista.length - 3} mais</button>` : ''}
+      </div>`);
+    }
+
+    /* ficou pra trás: passou do dia e não foi feito */
+    const atrasados = todos.filter((i) => i.data < hoje && !i.feito && (i.origem === 'calendario' || i.ativa))
+      .sort((a, b) => a.data.localeCompare(b.data));
+
+    const semCal = dados.calendario === null;
+    el.innerHTML = `
+      <div class="ferramentas">
+        <div class="mes-nav">
+          <button type="button" class="icone-botao" data-mes="-1" aria-label="Mês anterior">${ic('esquerda')}</button>
+          <span class="mes-nome">${MESES[mes].charAt(0).toUpperCase() + MESES[mes].slice(1)} de ${ano}</span>
+          <button type="button" class="icone-botao" data-mes="1" aria-label="Próximo mês">${ic('direita')}</button>
+        </div>
+        <button type="button" class="botao" data-este-mes>Este mês</button>
+        <span class="espaco"></span>
+        <div class="segmentos" role="group" aria-label="Filtrar por tipo">
+          ${[['todos', 'Todos'], ...TIPOS_CAL, ['prazo', 'Prazos']].map(([v, t]) => `<button type="button" data-tipo="${v}" aria-pressed="${cal.tipo === v}">${t}</button>`).join('')}
+        </div>
+        <button type="button" class="botao principal" data-novo-item>${ic('mais')} Adicionar</button>
+      </div>
+      <p class="legenda">${['gravar', 'editar', 'postar', 'prazo'].map((t) => `<span><i style="background:var(--${t})"></i>${tipoCalNome(t)}</span>`).join('')}</p>
+      ${semCal ? '<div style="margin-bottom:12px">' + semTabela('calendario', 'A tabela "calendario" não foi encontrada no banco. Os prazos das campanhas aparecem mesmo assim.') + '</div>' : ''}
+      <div class="grade-mes">${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((s) => `<div class="semana">${s}</div>`).join('')}${celulas.join('')}</div>
+      <div class="cartao" style="margin-top:16px">
+        <div class="cartao-titulo"><h2>Ficou pra trás</h2>${atrasados.length ? `<span class="contagem">${plural(atrasados.length, 'item', 'itens')}</span>` : ''}</div>
+        ${atrasados.length ? `<ul class="atrasados">${atrasados.map((i) => {
+          const dias = diasEntre(i.data, hoje);
+          return `<li><span class="pilula t-${i.tipo} sem-ponto" style="background:color-mix(in srgb,var(--cor) 14%,#fff);color:var(--cor)">${esc(tipoCalNome(i.tipo))}</span>
+            <span class="o-que">${esc(textoItem(i))}<span class="sub">era para ${dataBR(i.data)}</span></span>
+            <span class="ha-dias">há ${plural(dias, 'dia', 'dias')}</span>
+            ${i.origem === 'calendario' ? `<button type="button" class="botao" data-feito="${esc(i.chave)}">Marcar como feito</button>` : `<button type="button" class="botao" data-item="${esc(i.chave)}">Abrir campanha</button>`}</li>`;
+        }).join('')}</ul>` : '<p class="vazio">Nada atrasado. Tudo em dia.</p>'}
+      </div>`;
+
+    const acha = (chave) => todos.find((i) => i.chave === chave);
+    el.onclick = (e) => {
+      const alvo = e.target;
+      if (alvo.closest('[data-mes]')) { cal.mes = new Date(ano, mes + Number(alvo.closest('[data-mes]').dataset.mes), 1); desenhaCalendario(); return; }
+      if (alvo.closest('[data-este-mes]')) { const d = new Date(); cal.mes = new Date(d.getFullYear(), d.getMonth(), 1); desenhaCalendario(); return; }
+      if (alvo.closest('[data-tipo]')) { cal.tipo = alvo.closest('[data-tipo]').dataset.tipo; desenhaCalendario(); return; }
+      if (alvo.closest('[data-novo-item]')) { editaItemCal(null, hoje); return; }
+      if (alvo.closest('[data-feito]')) { marcaFeito(acha(alvo.closest('[data-feito]').dataset.feito)); return; }
+      const item = alvo.closest('[data-item]');
+      if (item) { abreItem(acha(item.dataset.item)); return; }
+      const dia = alvo.closest('.dia');
+      if (!dia) return;
+      if (alvo.closest('[data-ver-dia]') || window.matchMedia('(max-width:700px)').matches) { abreDia(dia.dataset.data); return; }
+      editaItemCal(null, dia.dataset.data);
+    };
+  }
+
+  function abreItem(i) {
+    if (!i) return;
+    if (i.origem === 'campanha') editaCampanha(i.linha);
+    else editaItemCal(i.linha);
+  }
+
+  async function marcaFeito(i, feito = true) {
+    if (!i || i.origem !== 'calendario') return;
+    if (await grava('calendario', 'alterar', { status: feito ? 'feito' : 'a fazer' }, i.linha.id)) {
+      recado(feito ? 'Marcado como feito.' : 'Voltou para a fazer.');
+      await recarrega('calendario');
+      return true;
+    }
+    return false;
+  }
+
+  function abreDia(iso) {
+    const lista = itensCalendario().filter((i) => i.data === iso && (cal.tipo === 'todos' || i.tipo === cal.tipo))
+      .sort((a, b) => a.feito - b.feito || ORDEM_TIPO[a.tipo] - ORDEM_TIPO[b.tipo]);
+    const d = paraData(iso);
+    const corpo = `<div class="janela-corpo">
+      ${lista.length ? `<ul class="dia-lista">${lista.map((i) => `<li>
+        ${i.origem === 'calendario' ? `<input type="checkbox" data-marca="${esc(i.chave)}"${i.feito ? ' checked' : ''} aria-label="Feito">` : '<span style="width:13px"></span>'}
+        <button type="button" class="item t-${i.tipo}${i.feito ? ' feito' : ''}" data-item="${esc(i.chave)}">${esc(tipoCalNome(i.tipo))}: ${esc(textoItem(i))}</button></li>`).join('')}</ul>`
+        : '<p class="vazio" style="margin-bottom:12px">Nada marcado neste dia.</p>'}
+      <button type="button" class="botao principal" data-novo>${ic('mais')} Adicionar neste dia</button></div>`;
+    const j = janela({ titulo: `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`, corpo });
+    const acha = (chave) => lista.find((i) => i.chave === chave);
+    j.addEventListener('click', (e) => {
+      if (e.target.closest('[data-novo]')) { j.close(); editaItemCal(null, iso); return; }
+      const item = e.target.closest('[data-item]');
+      if (item) { j.close(); abreItem(acha(item.dataset.item)); }
+    });
+    j.addEventListener('change', async (e) => {
+      const caixa = e.target.closest('[data-marca]');
+      if (!caixa) return;
+      caixa.disabled = true;
+      const ok = await marcaFeito(acha(caixa.dataset.marca), caixa.checked);
+      caixa.disabled = false;
+      if (!ok) caixa.checked = !caixa.checked;
+      const botao = caixa.nextElementSibling;
+      if (ok && botao) botao.classList.toggle('feito', caixa.checked);
+    });
+  }
+
+  function editaItemCal(c, dataInicial) {
+    const novo = !c;
+    formulario({
+      titulo: novo ? 'Adicionar no calendário' : 'Editar item do calendário',
+      valores: c || { data: dataInicial || hojeISO(), tipo: 'gravar', status: 'a fazer' },
+      campos: [
+        { nome: 'titulo', rotulo: 'O que é', obrigatorio: true, placeholder: 'Ex: gravar vídeo do sérum' },
+        { nome: 'marca', rotulo: 'Marca', meia: true, sugestoes: (dados.marcas || []).filter((m) => !m.exemplo).map((m) => m.nome) },
+        { nome: 'data', rotulo: 'Data', tipo: 'date', obrigatorio: true, meia: true },
+        { nome: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: TIPOS_CAL, meia: true },
+        { nome: 'status', rotulo: 'Status', tipo: 'select', opcoes: [['a fazer', 'A fazer'], ['feito', 'Feito']], meia: true }
+      ],
+      aoSalvar: async (f) => {
+        const ok = novo ? await grava('calendario', 'inserir', f) : await grava('calendario', 'alterar', f, c.id);
+        if (ok) { recado(novo ? 'Adicionado ao calendário.' : 'Salvo.'); recarrega('calendario'); }
+        return ok;
+      },
+      aoApagar: novo ? null : async () => { const ok = await grava('calendario', 'apagar', null, c.id); if (ok) { recado('Apagado.'); recarrega('calendario'); } return ok; }
+    });
+  }
+
+  /* =========================================================
+     ABA 4: CAMPANHAS
+     ========================================================= */
+  const FUNIL = ['Briefing', 'Roteiro', 'Aprovação Roteiro', 'Gravação', 'Edição', 'Aprovado', 'Entregue'];
+  const funilIdx = (s) => { const i = FUNIL.indexOf(s); return i < 0 ? FUNIL.length : i; };
+  const camp = { filtro: 'todas', busca: '', coluna: 'prazo', sentido: 1 };
+  const COLUNAS = [
+    { id: 'favorita', rotulo: 'Estrela', curto: true, compara: (a, b) => (b.favorita ? 1 : 0) - (a.favorita ? 1 : 0) },
+    { id: 'campanha', rotulo: 'Campanha', compara: (a, b) => String(a.campanha || '').localeCompare(String(b.campanha || ''), 'pt-BR') },
+    { id: 'cliente', rotulo: 'Cliente', compara: (a, b) => String(a.cliente || '').localeCompare(String(b.cliente || ''), 'pt-BR') },
+    { id: 'tipo', rotulo: 'Tipo', compara: (a, b) => String(a.tipo || '').localeCompare(String(b.tipo || ''), 'pt-BR') },
+    { id: 'status', rotulo: 'Status', compara: (a, b) => funilIdx(a.status) - funilIdx(b.status) },
+    { id: 'qtd', rotulo: 'Qtd', num: true, compara: (a, b) => num(a.qtd) - num(b.qtd) },
+    { id: 'valor', rotulo: 'Valor', num: true, compara: (a, b) => num(a.valor) - num(b.valor) },
+    { id: 'prazo', rotulo: 'Prazo', compara: (a, b) => String(a.prazo || '').localeCompare(String(b.prazo || '')), vaziosNoFim: (l) => !l.prazo },
+    { id: 'pagamento', rotulo: 'Pagamento', compara: (a, b) => (a.pagamento === 'pago' ? 1 : 0) - (b.pagamento === 'pago' ? 1 : 0) }
+  ];
+
+  function avisoPrazo(c) {
+    if (!c.prazo || c.status === 'Entregue') return '';
+    const dias = diasEntre(hojeISO(), c.prazo);
+    if (dias < 0) return `<span class="pilula alerta-atraso">atrasada ${plural(-dias, 'dia', 'dias')}</span>`;
+    if (dias === 0) return '<span class="pilula alerta-perto">vence hoje</span>';
+    if (dias <= 3) return `<span class="pilula alerta-perto">vence em ${plural(dias, 'dia', 'dias')}</span>`;
+    return '';
+  }
+
+  function desenhaCampanhas() {
+    const el = $('#aba-campanhas');
+    const todas = dados.campanhas || [];
+    const reais = todas.filter((c) => !c.exemplo); /* o exemplo não entra nas contas */
+    const somaValor = reais.reduce((s, c) => s + num(c.valor), 0);
+    const somaQtd = reais.reduce((s, c) => s + num(c.qtd), 0);
+    const ticket = somaQtd > 0 ? somaValor / somaQtd : 0;
+    const aReceber = reais.filter((c) => c.pagamento !== 'pago').reduce((s, c) => s + num(c.valor), 0);
+    const recebido = reais.filter((c) => c.pagamento === 'pago').reduce((s, c) => s + num(c.valor), 0);
+    const semDados = dados.campanhas === null;
+
+    el.innerHTML = `
+      <dl class="numeros" style="--colunas:4">
+        <div><dt>Campanhas</dt><dd>${semDados ? 'Sem dados' : reais.length}</dd></div>
+        <div><dt>Ativas</dt><dd>${semDados ? 'Sem dados' : reais.filter((c) => c.ativa !== false).length}</dd></div>
+        <div><dt>Valor total</dt><dd>${moeda(somaValor)}<small>ticket médio por vídeo: ${moeda(ticket)}</small></dd></div>
+        <div><dt>A receber</dt><dd>${moeda(aReceber)}<small>já recebido: ${moeda(recebido)}</small></dd></div>
+      </dl>
+      <div class="ferramentas">
+        <div class="segmentos" role="group" aria-label="Filtrar campanhas">
+          ${[['todas', 'Todas'], ['ativas', 'Ativas'], ['finalizadas', 'Finalizadas']].map(([v, t]) => `<button type="button" data-filtro="${v}" aria-pressed="${camp.filtro === v}">${t}</button>`).join('')}
+        </div>
+        <label class="busca"><span class="sr">Buscar</span>${ic('busca')}<input type="search" placeholder="Buscar campanha ou cliente" value="${esc(camp.busca)}" data-busca></label>
+        <span class="espaco"></span>
+        <button type="button" class="botao" data-csv>${ic('baixar')} Baixar CSV</button>
+        <button type="button" class="botao principal" data-nova>${ic('mais')} Adicionar campanha</button>
+      </div>
+      <div data-lista></div>`;
+
+    const lista = $('[data-lista]', el);
+    const filtradas = () => {
+      const busca = semAcento(camp.busca);
+      const coluna = COLUNAS.find((c) => c.id === camp.coluna) || COLUNAS[7];
+      return todas
+        .filter((c) => camp.filtro === 'todas' || (camp.filtro === 'ativas' ? c.ativa !== false : c.ativa === false))
+        .filter((c) => !busca || semAcento(c.campanha).includes(busca) || semAcento(c.cliente).includes(busca))
+        .sort((a, b) => {
+          if (coluna.vaziosNoFim) { const va = coluna.vaziosNoFim(a), vb = coluna.vaziosNoFim(b); if (va !== vb) return va ? 1 : -1; }
+          return coluna.compara(a, b) * camp.sentido || String(a.campanha || '').localeCompare(String(b.campanha || ''), 'pt-BR');
+        });
+    };
+    const pinta = () => {
+      if (semDados) { lista.innerHTML = semTabela('campanhas'); return; }
+      if (!todas.length) { lista.innerHTML = '<p class="vazio">Nenhuma campanha ainda. Clique em "Adicionar campanha".</p>'; return; }
+      const linhas = filtradas();
+      lista.innerHTML = `<div class="tabela-caixa"><table>
+        <thead><tr>${COLUNAS.map((c) => {
+          const ativa = camp.coluna === c.id;
+          const seta = ativa ? (camp.sentido === 1 ? '▲' : '▼') : '↕';
+          return `<th class="${c.num ? 'num' : ''}"${ativa ? ` aria-sort="${camp.sentido === 1 ? 'ascending' : 'descending'}"` : ''}>
+            <button type="button" class="ordena" data-ordena="${c.id}">${c.id === 'favorita' ? `<span class="sr">${c.rotulo}</span>${ic('estrela')}` : c.rotulo}<span class="seta" aria-hidden="true">${seta}</span></button></th>`;
+        }).join('')}</tr></thead>
+        <tbody>${linhas.length ? linhas.map((c) => {
+          const st = funilIdx(c.status);
+          return `<tr class="clicavel${c.favorita ? ' favorita' : ''}" data-id="${esc(c.id)}">
+            <td class="curto"><button type="button" class="icone-botao estrela${c.favorita ? ' ligada' : ''}" data-estrela aria-pressed="${!!c.favorita}" aria-label="${c.favorita ? 'Tirar destaque' : 'Destacar campanha'}">${ic('estrela')}</button></td>
+            <td><b style="font-weight:500">${esc(c.campanha)}</b>${pilulaExemplo(c)}${c.ativa === false ? '<span class="sub">finalizada</span>' : ''}</td>
+            <td>${esc(c.cliente || '')}</td>
+            <td><span class="pilula ${c.tipo === 'Publicidade' ? 'tipo-publicidade' : 'tipo-conteudo'}">${esc(c.tipo || 'Conteúdo')}</span></td>
+            <td><span class="pilula st-${Math.min(st, 6)}">${esc(c.status || 'Briefing')}</span></td>
+            <td class="num">${num(c.qtd)}</td>
+            <td class="num">${moeda(c.valor)}</td>
+            <td style="white-space:nowrap">${dataBR(c.prazo)} ${avisoPrazo(c)}</td>
+            <td><span class="pilula ${c.pagamento === 'pago' ? 'pag-pago' : 'pag-pendente'}">${c.pagamento === 'pago' ? 'Pago' : 'Pendente'}</span></td>
+          </tr>`;
+        }).join('') : `<tr><td colspan="9"><p class="vazio">Nenhuma campanha ${camp.filtro === 'ativas' ? 'ativa' : camp.filtro === 'finalizadas' ? 'finalizada' : ''} com essa busca.</p></td></tr>`}</tbody></table></div>`;
+    };
+    pinta();
+
+    el.querySelectorAll('[data-filtro]').forEach((b) => b.addEventListener('click', () => { camp.filtro = b.dataset.filtro; desenhaCampanhas(); }));
+    $('[data-busca]', el).addEventListener('input', (e) => { camp.busca = e.target.value; pinta(); });
+    $('[data-nova]', el).addEventListener('click', () => editaCampanha());
+    $('[data-csv]', el).addEventListener('click', () => {
+      const linhas = filtradas().filter((c) => !c.exemplo).map((c) => [c.favorita ? 'Sim' : '', c.campanha, c.cliente, c.tipo, c.status, num(c.qtd), num(c.valor).toFixed(2).replace('.', ','), dataBR(c.prazo), c.pagamento === 'pago' ? 'Pago' : 'Pendente', c.ativa === false ? 'Finalizada' : 'Ativa']);
+      baixaCSV('campanhas', ['Favorita', 'Campanha', 'Cliente', 'Tipo', 'Status', 'Qtd', 'Valor (R$)', 'Prazo', 'Pagamento', 'Situação'], linhas);
+    });
+    lista.addEventListener('click', async (e) => {
+      const ordena = e.target.closest('[data-ordena]');
+      if (ordena) {
+        if (camp.coluna === ordena.dataset.ordena) camp.sentido *= -1; else { camp.coluna = ordena.dataset.ordena; camp.sentido = 1; }
+        pinta();
+        return;
+      }
+      const tr = e.target.closest('tr[data-id]');
+      const c = tr && todas.find((x) => String(x.id) === tr.dataset.id);
+      if (!c) return;
+      if (e.target.closest('[data-estrela]')) {
+        if (await grava('campanhas', 'alterar', { favorita: !c.favorita }, c.id)) recarrega('campanhas');
+        return;
+      }
+      editaCampanha(c);
+    });
+  }
+
+  function editaCampanha(c) {
+    const novo = !c;
+    formulario({
+      titulo: novo ? 'Adicionar campanha' : 'Editar campanha',
+      valores: c || { tipo: 'Conteúdo', status: 'Briefing', qtd: 1, valor: 0, pagamento: 'pendente', ativa: true },
+      campos: [
+        { nome: 'campanha', rotulo: 'Campanha', obrigatorio: true },
+        { nome: 'cliente', rotulo: 'Cliente', meia: true, sugestoes: (dados.marcas || []).filter((m) => !m.exemplo).map((m) => m.nome) },
+        { nome: 'tipo', rotulo: 'Tipo', tipo: 'select', opcoes: [['Conteúdo', 'Conteúdo'], ['Publicidade', 'Publicidade']], meia: true },
+        { nome: 'status', rotulo: 'Status', tipo: 'select', opcoes: FUNIL.map((s) => [s, s]), meia: true },
+        { nome: 'prazo', rotulo: 'Prazo de entrega', tipo: 'date', meia: true, dica: 'Aparece sozinho no calendário.' },
+        { nome: 'qtd', rotulo: 'Qtd de vídeos', tipo: 'number', passo: '1', padrao: 0, meia: true },
+        { nome: 'valor', rotulo: 'Valor total (R$)', tipo: 'number', passo: '0.01', padrao: 0, meia: true },
+        { nome: 'pagamento', rotulo: 'Pagamento', tipo: 'select', opcoes: [['pendente', 'Pendente'], ['pago', 'Pago']], meia: true },
+        { nome: 'ativa', rotulo: 'Campanha ativa', tipo: 'caixa', meia: true },
+        { nome: 'favorita', rotulo: 'Destacar com estrela', tipo: 'caixa', meia: true }
+      ],
+      aoSalvar: async (f) => {
+        f.qtd = Math.max(0, Math.round(num(f.qtd)));
+        f.valor = Math.max(0, num(f.valor));
+        const ok = novo ? await grava('campanhas', 'inserir', f) : await grava('campanhas', 'alterar', f, c.id);
+        if (ok) { recado(novo ? 'Campanha adicionada.' : 'Campanha salva.'); recarrega('campanhas'); }
+        return ok;
+      },
+      aoApagar: novo ? null : async () => { const ok = await grava('campanhas', 'apagar', null, c.id); if (ok) { recado('Campanha apagada.'); recarrega('campanhas'); } return ok; },
+      textoApagar: c ? `Apagar a campanha "${c.campanha}"? Isso não pode ser desfeito.` : ''
+    });
+  }
+
+  /* =========================================================
+     ABA 5: CHECKLIST PORTFÓLIO (conteúdo da js/biblioteca.js, sem mudar nada)
+     ========================================================= */
+  const B = window.Biblioteca || null;
+  const chk = { sub: 'checklist', estilo: '', abertas: new Set() };
+  const SUBABAS = [['checklist', 'Checklist do portfólio'], ['referencias', 'Referências de vídeo'], ['roteiros', 'Roteiros'], ['ideias', 'Ideias por nicho'], ['revisar', 'Revisar meu roteiro']];
+  const codigoRef = (url) => codigoYoutube(url);
+
+  async function alternaMarcado(chave, marcar) {
+    if (marcar) dados.marcados.add(chave); else dados.marcados.delete(chave);
+    try {
+      const q = marcar
+        ? banco.from('marcados').upsert({ chave, atualizado_em: new Date().toISOString() })
+        : banco.from('marcados').delete().eq('chave', chave);
+      const { error } = await q;
+      if (error) throw error;
+      return true;
+    } catch (erro) {
+      if (marcar) dados.marcados.delete(chave); else dados.marcados.add(chave);
+      const e = explicaErro('marcados', erro);
+      if (e.falta) { faltas.set('marcados', e.texto); mostraAvisos(); }
+      recado('Não consegui salvar a marcação. ' + e.texto, true);
+      return false;
+    }
+  }
+
+  function desenhaChecklist() {
+    const el = $('#aba-checklist');
+    const subNoEndereco = location.hash.split('/')[1];
+    if (SUBABAS.some(([v]) => v === subNoEndereco)) chk.sub = subNoEndereco;
+    if (!B) { el.innerHTML = '<p class="vazio">Não encontrei o arquivo js/biblioteca.js, que traz o conteúdo desta aba.</p>'; return; }
+    el.innerHTML = `<div class="abas-internas" role="tablist">${SUBABAS.map(([v, t]) => `<button type="button" role="tab" data-sub="${v}" aria-selected="${chk.sub === v}">${t}</button>`).join('')}</div><div data-sub-conteudo></div>`;
+    el.querySelectorAll('[data-sub]').forEach((b) => b.addEventListener('click', () => { location.hash = 'checklist/' + b.dataset.sub; }));
+    const alvo = $('[data-sub-conteudo]', el);
+    ({ checklist: subChecklist, referencias: subReferencias, roteiros: subRoteiros, ideias: subIdeias, revisar: subRevisar })[chk.sub](alvo);
+  }
+
+  const marcadosDe = (prefixo, total) => { let n = 0; for (let i = 0; i < total; i++) if (dados.marcados.has(prefixo + i)) n++; return n; };
+  const pct = (feitos, total) => (total > 0 ? Math.round((feitos / total) * 100) : 0);
+
+  function subChecklist(alvo) {
+    const secoes = B.CHECKLIST || [];
+    const total = secoes.reduce((s, sec) => s + (sec.itens || []).length, 0);
+    const feitos = secoes.reduce((s, sec) => s + marcadosDe(`checklist:${sec.id}:`, (sec.itens || []).length), 0);
+    alvo.innerHTML = `
+      <div class="geral"><b>${feitos} de ${total} itens prontos</b><div class="progresso" role="progressbar" aria-valuenow="${pct(feitos, total)}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct(feitos, total)}%"></span></div><b>${pct(feitos, total)}%</b></div>
+      ${secoes.map((sec) => {
+        const n = (sec.itens || []).length;
+        const f = marcadosDe(`checklist:${sec.id}:`, n);
+        return `<details class="secao" data-secao="${esc(sec.id)}"${chk.abertas.has(sec.id) ? ' open' : ''}>
+          <summary><span class="secao-emoji" aria-hidden="true">${esc(sec.emoji)}</span><span class="secao-nome">${esc(sec.nome)}</span>
+            <span class="secao-conta">${f}/${n}</span><span class="secao-resumo">${esc(sec.resumo)}</span>
+            <span class="progresso"><span style="width:${pct(f, n)}%"></span></span></summary>
+          <div class="secao-corpo">
+            <p class="porque"><b>Por que</b>${esc(sec.porque)}</p>
+            ${(sec.itens || []).map((it, i) => {
+              const chave = `checklist:${sec.id}:${i}`;
+              return `<label class="marcar"><input type="checkbox" data-chave="${esc(chave)}"${dados.marcados.has(chave) ? ' checked' : ''}><span><em>${esc(it.t)}</em><small>${esc(it.d)}</small></span></label>`;
+            }).join('')}
+          </div></details>`;
+      }).join('')}`;
+    alvo.querySelectorAll('details.secao').forEach((d) => d.addEventListener('toggle', () => { if (d.open) chk.abertas.add(d.dataset.secao); else chk.abertas.delete(d.dataset.secao); }));
+    alvo.onchange = async (e) => {
+      const caixa = e.target.closest('[data-chave]');
+      if (!caixa) return;
+      await alternaMarcado(caixa.dataset.chave, caixa.checked);
+      subChecklist(alvo);
+    };
+  }
+
+  const CORES_REF = { coral: '#c9573b', rosa: '#b5577a', mostarda: '#b8892a', terra: '#8a5a3c', oliva: '#6b7a3a', areia: '#a8916b' };
+
+  function subReferencias(alvo) {
+    const refs = (B.REFERENCIAS || []).filter((r) => !chk.estilo || r.estilo === chk.estilo);
+    const estilos = B.ESTILOS || [...new Set((B.REFERENCIAS || []).map((r) => r.estilo))];
+    alvo.innerHTML = `
+      <div class="chips" role="group" aria-label="Filtrar por estilo">${[['', 'Todos'], ...estilos.map((s) => [s, s])].map(([v, t]) => `<button type="button" data-estilo="${esc(v)}" aria-pressed="${chk.estilo === v}">${esc(t)}</button>`).join('')}</div>
+      <div class="grade-refs">${refs.map((r) => {
+        const yt = codigoRef(r.youtube);
+        return `<button type="button" class="ref" data-ref="${esc(r.id)}">
+          <div class="ref-capa" style="background:${CORES_REF[r.cor] || 'var(--marrom-escuro)'}">
+            ${yt ? `<img src="https://i.ytimg.com/vi/${esc(yt)}/hqdefault.jpg" alt="" loading="lazy">` : ''}
+            <span class="ref-emoji" aria-hidden="true">${esc(r.emoji)}</span><span class="ref-dur">${esc(r.duracao)}</span>
+            <span class="ref-texto"><span class="ref-estilo">${esc(r.estilo)}</span><b>${esc(r.titulo)}</b><small>${esc(r.marca)}</small></span>
+          </div></button>`;
+      }).join('')}</div>`;
+    alvo.querySelectorAll('[data-estilo]').forEach((b) => b.addEventListener('click', () => { chk.estilo = b.dataset.estilo; subReferencias(alvo); }));
+    alvo.querySelectorAll('[data-ref]').forEach((b) => b.addEventListener('click', () => fichaReferencia((B.REFERENCIAS || []).find((r) => r.id === b.dataset.ref))));
+  }
+
+  /* os textos "o" da biblioteca já vêm com <b> e <em>, por isso entram como HTML */
+  const blocosTempo = (lista) => `<ol class="blocos-tempo">${(lista || []).map((b) => `<li><span class="tempo">${esc(b.t)}</span><span>${b.o}</span></li>`).join('')}</ol>`;
+
+  function fichaReferencia(r) {
+    if (!r) return;
+    const audiencia = ((B.AUDIENCIAS || []).find((a) => a.v === r.audiencia) || {}).t || r.audiencia;
+    const corpo = `<div class="janela-corpo ficha">
+      <p class="nota">${esc(r.emoji)} ${esc(r.estilo)} · ${esc(audiencia)} · ${esc(r.duracao)} · ${esc(r.marca)}</p>
+      <h3>Gancho</h3><p class="gancho">${esc(r.gancho)}</p>
+      <h3>Por que funciona</h3><p>${esc(r.porque)}</p>
+      <h3>Diferencial</h3><p>${esc(r.diferencial)}</p>
+      <h3>Erro comum</h3><p>${esc(r.erro)}</p>
+      <h3>Roteiro</h3>${blocosTempo(r.roteiro)}
+    </div>
+    <div class="janela-pe"><button type="button" class="botao" data-fecha>Fechar</button>
+      ${r.youtube ? `<a class="botao principal" href="${esc(r.youtube)}" target="_blank" rel="noopener">${ic('play')} Assistir</a>` : ''}</div>`;
+    janela({ titulo: r.titulo, corpo, larga: true });
+  }
+
+  function subRoteiros(alvo) {
+    alvo.innerHTML = (B.TIPOS || []).map((t) => `<details class="secao">
+      <summary><span class="secao-emoji" aria-hidden="true">${esc(t.emoji)}</span><span class="secao-nome">${esc(t.nome)}</span>
+        <span class="secao-conta">${esc(t.duracao)}</span><span class="secao-resumo">${esc(t.porque)}</span></summary>
+      <div class="secao-corpo">
+        <p class="porque"><b>Quando usar</b>${esc(t.porque)}</p>
+        ${blocosTempo(t.beats)}
+        ${(t.erros || []).length ? `<p class="nota" style="margin-top:12px;font-weight:600;color:var(--marrom-escuro)">Erros comuns</p><ul class="lista-erros">${t.erros.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
+      </div></details>`).join('');
+  }
+
+  function subIdeias(alvo) {
+    alvo.innerHTML = `
+      ${(B.COMO_USAR || []).length ? `<details class="secao"><summary><span class="secao-emoji" aria-hidden="true">✍️</span><span class="secao-nome">Como usar os ganchos</span><span class="secao-conta"></span><span class="secao-resumo">${plural(B.COMO_USAR.length, 'dica', 'dicas')}</span></summary>
+        <div class="secao-corpo"><ul class="lista-erros">${B.COMO_USAR.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div></details>` : ''}
+      <div class="grade-nichos">${(B.NICHOS || []).map((n) => `<div class="cartao">
+        <div class="cartao-titulo"><h2>${esc(n.emoji)} ${esc(n.nome)}</h2></div>
+        ${(n.ideias || []).map((i) => `<div class="ideia"><b>${esc(i.t)}</b><q>${esc(i.gancho)}</q></div>`).join('')}
+      </div>`).join('')}</div>`;
+  }
+
+  function subRevisar(alvo) {
+    let texto = '';
+    try { texto = localStorage.getItem('wal-roteiro-revisao') || ''; } catch (_) {}
+    const blocos = B.REVISAO || [];
+    const total = blocos.reduce((s, b) => s + (b.itens || []).length, 0);
+    const feitos = blocos.reduce((s, b, bi) => s + marcadosDe(`revisao:${bi}:`, (b.itens || []).length), 0);
+    const palavras = (t) => (t.trim() ? t.trim().split(/\s+/).length : 0);
+    alvo.innerHTML = `<div class="revisar">
+      <div>
+        <label for="roteiro" class="nota" style="display:block;margin-bottom:6px">Cole aqui o seu roteiro <span data-palavras>(${plural(palavras(texto), 'palavra', 'palavras')})</span></label>
+        <textarea id="roteiro" placeholder="Cole o roteiro aqui. Ele fica guardado neste navegador.">${esc(texto)}</textarea>
+      </div>
+      <div>
+        <div class="geral"><b>${feitos} de ${total} conferidos</b><div class="progresso"><span style="width:${pct(feitos, total)}%"></span></div>
+          <button type="button" class="botao" data-limpa>Começar revisão nova</button></div>
+        ${blocos.map((b, bi) => `<div class="cartao" style="margin-bottom:10px">
+          <div class="cartao-titulo"><h2>${esc(b.emoji)} ${esc(b.bloco)}</h2><span class="contagem">${marcadosDe(`revisao:${bi}:`, (b.itens || []).length)}/${(b.itens || []).length}</span></div>
+          ${(b.itens || []).map((it, i) => { const chave = `revisao:${bi}:${i}`; return `<label class="marcar"><input type="checkbox" data-chave="${chave}"${dados.marcados.has(chave) ? ' checked' : ''}><span><em>${esc(it.t)}</em><small>${esc(it.d)}</small></span></label>`; }).join('')}
+        </div>`).join('')}
+      </div></div>`;
+    const area = $('#roteiro', alvo);
+    area.addEventListener('input', () => {
+      try { localStorage.setItem('wal-roteiro-revisao', area.value); } catch (_) {}
+      $('[data-palavras]', alvo).textContent = `(${plural(palavras(area.value), 'palavra', 'palavras')})`;
+    });
+    alvo.onchange = async (e) => {
+      const caixa = e.target.closest('[data-chave]');
+      if (!caixa) return;
+      await alternaMarcado(caixa.dataset.chave, caixa.checked);
+      subRevisar(alvo);
+    };
+    $('[data-limpa]', alvo).addEventListener('click', async () => {
+      if (!confirm('Desmarcar todos os itens da revisão e limpar o roteiro?')) return;
+      const chaves = [...dados.marcados].filter((k) => k.startsWith('revisao:'));
+      for (const k of chaves) await alternaMarcado(k, false);
+      try { localStorage.removeItem('wal-roteiro-revisao'); } catch (_) {}
+      subRevisar(alvo);
+    });
+  }
+
+  /* =========================================================
+     6. NAVEGAÇÃO ENTRE AS ABAS
+     ========================================================= */
+  const ABAS = {
+    portfolio: { titulo: 'Portfólio', desenha: desenhaPortfolio },
+    marcas: { titulo: 'Marcas', desenha: desenhaMarcas },
+    calendario: { titulo: 'Calendário', desenha: desenhaCalendario },
+    campanhas: { titulo: 'Campanhas', desenha: desenhaCampanhas },
+    checklist: { titulo: 'Checklist portfólio', desenha: desenhaChecklist }
+  };
+  let dadosProntos = false;
+  const abaAtual = () => { const h = location.hash.replace('#', '').split('/')[0]; return ABAS[h] ? h : 'portfolio'; };
+
+  /* desenha a aba aberta; se der algum erro inesperado, mostra um aviso só naquela aba */
+  function desenha() {
+    const aba = abaAtual();
+    Object.keys(ABAS).forEach((k) => { $('#aba-' + k).hidden = k !== aba; });
+    $$('.menu-item').forEach((a) => { const ativa = a.dataset.aba === aba; a.classList.toggle('ativo', ativa); if (ativa) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    $('#titulo-aba').textContent = ABAS[aba].titulo;
+    document.title = `${ABAS[aba].titulo} | Painel da Wal`;
+    if (!dadosProntos) { $('#aba-' + aba).innerHTML = '<p class="vazio">Carregando seus dados...</p>'; return; }
+    try { ABAS[aba].desenha(); } catch (erro) {
+      console.error(erro);
+      $('#aba-' + aba).innerHTML = '<p class="vazio">Esta parte não conseguiu abrir agora. As outras abas continuam funcionando. Recarregue a página para tentar de novo.</p>';
+    }
+  }
+  window.addEventListener('hashchange', () => { fechaMenu(); desenha(); });
+
+  /* menu de gaveta no celular */
+  const menu = $('#menu'), veu = $('#veu'), abre = $('#abre-menu');
+  function fechaMenu() { menu.classList.remove('aberto'); veu.hidden = true; abre.setAttribute('aria-expanded', 'false'); }
+  abre.addEventListener('click', () => { menu.classList.add('aberto'); veu.hidden = false; abre.setAttribute('aria-expanded', 'true'); });
+  veu.addEventListener('click', fechaMenu);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fechaMenu(); });
+
+  $('#menu-email').textContent = (sessao.user && sessao.user.email) || '';
+  $('#menu-email').title = $('#menu-email').textContent;
+  $('#sair').addEventListener('click', async () => { try { await banco.auth.signOut(); } catch (_) {} location.replace(LOGIN); });
+
+  /* abre já com a aba certa e depois busca os dados */
+  desenha();
+  await Promise.all(Object.values(CARREGA).map((f) => f()));
+  dadosProntos = true;
+  desenha();
+})();

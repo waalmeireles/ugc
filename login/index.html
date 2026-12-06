@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Entrar | Painel da Wal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --marrom:#6F4E37; --marrom-escuro:#4A3324; --laranja:#D2691E; --laranja-claro:#F6D9C4;
+  --creme:#f6f0de; --creme-claro:#fbf7ea; --tinta:#2B1E16; --tinta-suave:#5A4A3F;
+  --vermelho:#b3261e; --vermelho-fundo:#fbe4e1; --verde-ok:#2f6b3a; --verde-ok-fundo:#e3f1e4;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;display:flex;flex-direction:column;font-family:Poppins,"Helvetica Neue",Arial,sans-serif;
+  font-size:14px;color:var(--tinta);background:var(--creme);
+}
+.toldo{height:14px;flex:none;background:repeating-linear-gradient(90deg,var(--marrom) 0 28px,var(--laranja) 28px 56px)}
+main{flex:1;display:grid;place-items:center;padding:32px 18px}
+.cartao{
+  width:100%;max-width:360px;background:var(--creme-claro);border:1px solid rgba(210,105,30,.45);
+  border-radius:18px;padding:28px 26px 24px;box-shadow:0 18px 40px -24px rgba(74,51,36,.5);
+}
+.marca{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--laranja);margin:0}
+h1{font-size:18px;font-weight:600;color:var(--marrom);margin:4px 0 18px}
+label{display:block;font-size:12px;font-weight:500;color:var(--tinta-suave);margin:12px 0 5px}
+input{
+  width:100%;font:inherit;font-size:14px;color:var(--tinta);padding:10px 12px;border-radius:10px;
+  border:1px solid rgba(111,78,55,.35);background:#fff;
+}
+input:focus{outline:2px solid var(--laranja);outline-offset:1px;border-color:transparent}
+.botao{
+  width:100%;margin-top:18px;font:inherit;font-weight:600;font-size:14px;padding:11px;border:0;border-radius:999px;
+  background:var(--marrom);color:var(--creme);cursor:pointer;
+}
+.botao:hover{background:var(--marrom-escuro)}
+.botao:disabled{opacity:.6;cursor:wait}
+.link{
+  display:block;margin:14px auto 0;background:none;border:0;font:inherit;font-size:12.5px;color:var(--marrom);
+  text-decoration:underline;text-underline-offset:3px;cursor:pointer;
+}
+.faixa{margin:0 0 6px;padding:9px 12px;border-radius:10px;font-size:13px;line-height:1.4}
+.faixa.erro{background:var(--vermelho-fundo);color:var(--vermelho)}
+.faixa.ok{background:var(--verde-ok-fundo);color:var(--verde-ok)}
+.faixa[hidden]{display:none}
+.rodape{text-align:center;font-size:12px;color:var(--tinta-suave);padding:0 0 22px}
+.rodape a{color:inherit}
+</style>
+</head>
+<body>
+<div class="toldo" aria-hidden="true"></div>
+<main>
+  <div class="cartao">
+    <p class="marca">Painel da Wal</p>
+
+    <!-- ENTRAR -->
+    <form id="form-entrar" novalidate>
+      <h1>Entrar</h1>
+      <p class="faixa erro" id="faixa-erro" role="alert" hidden></p>
+      <p class="faixa ok" id="faixa-ok" role="status" hidden></p>
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="senha">Senha</label>
+      <input id="senha" type="password" autocomplete="current-password" required>
+      <button class="botao" type="submit" id="botao-entrar">Entrar</button>
+      <button class="link" type="button" id="esqueci">Esqueci minha senha</button>
+    </form>
+
+    <!-- SENHA NOVA: aparece quando você chega pelo link do e-mail de recuperação -->
+    <form id="form-nova" novalidate hidden>
+      <h1>Criar senha nova</h1>
+      <p class="faixa erro" id="faixa-erro-nova" role="alert" hidden></p>
+      <label for="nova">Senha nova (mínimo de 6 letras ou números)</label>
+      <input id="nova" type="password" autocomplete="new-password" minlength="6" required>
+      <label for="nova2">Repita a senha nova</label>
+      <input id="nova2" type="password" autocomplete="new-password" minlength="6" required>
+      <button class="botao" type="submit" id="botao-nova">Salvar senha e entrar</button>
+    </form>
+  </div>
+</main>
+<p class="rodape"><a href="../">Voltar para o portfólio</a></p>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/banco.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const PAINEL = '../admin/';
+
+  const mostra = (el, texto) => { el.textContent = texto; el.hidden = !texto; };
+  const limpa = () => { mostra($('faixa-erro'), ''); mostra($('faixa-ok'), ''); };
+
+  /* Traduz os erros do Supabase (que vêm em inglês) para português. */
+  function traduz(erro) {
+    const msg = String((erro && erro.message) || '').toLowerCase();
+    if (msg.includes('invalid login') || msg.includes('invalid credentials')) return 'E-mail ou senha incorretos';
+    if (msg.includes('email not confirmed')) return 'Esse e-mail ainda não foi confirmado.';
+    if (msg.includes('rate limit') || msg.includes('too many') || (erro && erro.status === 429)) return 'Muitas tentativas seguidas. Espere um minutinho e tente de novo.';
+    if (msg.includes('fetch') || msg.includes('network')) return 'Não consegui falar com o servidor. Confira a internet e tente de novo.';
+    if (msg.includes('should be different')) return 'A senha nova precisa ser diferente da antiga.';
+    if (msg.includes('password')) return 'Essa senha não foi aceita. Use pelo menos 6 letras ou números.';
+    return 'Algo deu errado. Tente de novo em instantes.';
+  }
+
+  const banco = window.banco;
+  if (!banco) {
+    mostra($('faixa-erro'), 'Não consegui carregar o sistema de login. Confira a internet e recarregue a página.');
+    $('botao-entrar').disabled = true;
+    return;
+  }
+
+  /* Veio pelo link de "esqueci minha senha"? Então mostra o formulário de senha nova
+     em vez de mandar direto para o painel. */
+  const veioRecuperar = /type=recovery/.test(location.hash) || /[?&]recuperar=1/.test(location.search);
+  const abreSenhaNova = () => { $('form-entrar').hidden = true; $('form-nova').hidden = false; $('nova').focus(); };
+
+  banco.auth.onAuthStateChange((evento) => { if (evento === 'PASSWORD_RECOVERY') abreSenhaNova(); });
+
+  banco.auth.getSession().then(({ data }) => {
+    if (!data || !data.session) return;
+    if (veioRecuperar) abreSenhaNova();
+    else location.replace(PAINEL);
+  });
+
+  /* ENTRAR */
+  $('form-entrar').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    limpa();
+    const email = $('email').value.trim();
+    const senha = $('senha').value;
+    if (!email || !senha) { mostra($('faixa-erro'), 'Preencha o e-mail e a senha.'); return; }
+    $('botao-entrar').disabled = true;
+    $('botao-entrar').textContent = 'Entrando...';
+    const { error } = await banco.auth.signInWithPassword({ email, password: senha });
+    if (error) {
+      mostra($('faixa-erro'), traduz(error));
+      $('botao-entrar').disabled = false;
+      $('botao-entrar').textContent = 'Entrar';
+      return;
+    }
+    /* este navegador é seu: o portfólio para de contar as suas próprias visitas */
+    try { localStorage.setItem('wal-nao-contar-visita', '1'); } catch (_) {}
+    location.replace(PAINEL);
+  });
+
+  /* ESQUECI MINHA SENHA */
+  $('esqueci').addEventListener('click', async () => {
+    limpa();
+    const email = $('email').value.trim();
+    if (!email) { mostra($('faixa-erro'), 'Escreva o seu e-mail no campo acima e clique de novo em "Esqueci minha senha".'); $('email').focus(); return; }
+    $('esqueci').disabled = true;
+    const voltaPara = location.origin + location.pathname + '?recuperar=1';
+    const { error } = await banco.auth.resetPasswordForEmail(email, { redirectTo: voltaPara });
+    $('esqueci').disabled = false;
+    if (error) { mostra($('faixa-erro'), traduz(error)); return; }
+    mostra($('faixa-ok'), 'Pronto! Se esse e-mail tiver conta, em instantes chega um link para criar uma senha nova. Confira também o spam.');
+  });
+
+  /* SENHA NOVA */
+  $('form-nova').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const erroEl = $('faixa-erro-nova');
+    mostra(erroEl, '');
+    const nova = $('nova').value, nova2 = $('nova2').value;
+    if (nova.length < 6) { mostra(erroEl, 'A senha precisa ter pelo menos 6 letras ou números.'); return; }
+    if (nova !== nova2) { mostra(erroEl, 'As duas senhas não são iguais.'); return; }
+    $('botao-nova').disabled = true;
+    const { error } = await banco.auth.updateUser({ password: nova });
+    $('botao-nova').disabled = false;
+    if (error) { mostra(erroEl, traduz(error)); return; }
+    try { localStorage.setItem('wal-nao-contar-visita', '1'); } catch (_) {}
+    location.replace(PAINEL);
+  });
+})();
+</script>
+</body>
+</html>
