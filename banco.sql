@@ -326,7 +326,35 @@ grant select, insert, update, delete on public.transcricoes to authenticated;
 
 
 -- ---------------------------------------------------------------------
--- 12. AVISAR O SITE QUE O BANCO MUDOU
+-- 12. CUPONS (aba Cupons do painel, aparecem no link da bio)
+-- O link da bio só lê os cupons ativos e dentro da validade.
+-- ---------------------------------------------------------------------
+create table if not exists public.cupons (
+  id         uuid primary key default gen_random_uuid(),
+  marca      text not null,
+  desconto   text,
+  descricao  text,
+  codigo     text,
+  link       text,
+  validade   date,
+  ativo      boolean not null default true,
+  ordem      integer not null default 0,
+  criado_em  timestamptz not null default now()
+);
+alter table public.cupons enable row level security;
+drop policy if exists "dona faz tudo" on public.cupons;
+drop policy if exists "bio le cupons ativos" on public.cupons;
+create policy "dona faz tudo" on public.cupons
+  for all to authenticated using ((select public.eh_dona())) with check ((select public.eh_dona()));
+create policy "bio le cupons ativos" on public.cupons
+  for select to anon
+  using (ativo = true and (validade is null or validade >= current_date));
+grant select, insert, update, delete on public.cupons to authenticated;
+grant select on public.cupons to anon;
+
+
+-- ---------------------------------------------------------------------
+-- 13. AVISAR O SITE QUE O BANCO MUDOU
 -- Faz o Supabase reler as tabelas na hora, sem esperar.
 -- ---------------------------------------------------------------------
 notify pgrst, 'reload schema';

@@ -627,3 +627,12 @@ dialog.janela.tokscript{width:min(980px,calc(100% - 24px));max-height:calc(100vh
 .avatar-magico .orelha{top:-12px;width:27px;height:27px}
 .avatar-magico .orelha::after{inset:8px 7px 0}
 .menu-papel{white-space:nowrap}
+
+/* ===== CUPONS ===== */
+.pilula.cupom-no-ar{background:var(--verde-fundo);color:var(--verde)}
+.pilula.cupom-vencido{background:var(--vermelho-fundo);color:var(--vermelho)}
+.pilula.cupom-pausado{background:var(--cinza-fundo);color:var(--cinza)}
+.codigo-cupom{
+  font-family:inherit;font-weight:600;font-size:12px;letter-spacing:.06em;color:var(--marrom-escuro);
+  background:#fff8ec;border:1px dashed var(--dourado);border-radius:6px;padding:2px 8px;white-space:nowrap;
+}

@@ -73,6 +73,7 @@
     play: '<path d="M7 5v14l12-7z"/>',
     transcricao: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+    cupom: '<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M14 5v2M14 11v2M14 17v2"/>',
     varinha: '<path d="M4 20 15 9"/><path d="M17 3v3M15.5 4.5h3M20 8v2M19 9h2M12 4v1.5M11.25 4.75h1.5"/>'
   };
   const ic = (nome) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ''}</svg>`;
@@ -220,7 +221,7 @@
   }
 
   /* ---------- 4. DADOS ---------- */
-  const dados = { videos: null, marcas: null, calendario: null, campanhas: null, transcricoes: null, visitas: null, marcados: new Set(), site: null };
+  const dados = { videos: null, marcas: null, calendario: null, campanhas: null, transcricoes: null, cupons: null, visitas: null, marcados: new Set(), site: null };
 
   /* CONTEÚDO DO SITE: lê a parte "SEUS DADOS" do index.html do portfólio
      (vídeos, perfis e views do UGC Canvas). Assim o painel mostra exatamente
@@ -262,6 +263,7 @@
     calendario: async () => { dados.calendario = await ler('calendario'); },
     campanhas: async () => { dados.campanhas = await ler('campanhas'); },
     transcricoes: async () => { dados.transcricoes = await ler('transcricoes'); },
+    cupons: async () => { dados.cupons = await ler('cupons'); },
     visitas: carregaVisitas,
     marcados: carregaMarcados,
     site: carregaSite
@@ -1270,6 +1272,152 @@
   }
 
   /* =========================================================
+     ABA: CUPONS (aparecem sozinhos no link da bio)
+     O link da bio mostra só os cupons ativos e dentro da validade,
+     na ordem desta lista.
+     ========================================================= */
+  const LINK_BIO = 'https://waalmeireles.github.io/#cupons';
+  const situacaoCupom = (c) => {
+    if (c.ativo === false) return { classe: 'cupom-pausado', texto: 'escondido' };
+    if (c.validade && String(c.validade).slice(0, 10) < hojeISO()) return { classe: 'cupom-vencido', texto: 'vencido' };
+    return { classe: 'cupom-no-ar', texto: 'no ar' };
+  };
+
+  function desenhaCupons() {
+    const el = $('#aba-cupons');
+    if (dados.cupons === null) {
+      el.innerHTML = semTabela('cupons', 'Esta aba precisa da tabela "cupons" no banco. Rode o arquivo cupons.sql no Supabase (SQL Editor) e recarregue esta página.');
+      return;
+    }
+    const cupons = dados.cupons.slice().sort((a, b) => num(a.ordem) - num(b.ordem) || String(a.criado_em || '').localeCompare(String(b.criado_em || '')));
+    const noAr = cupons.filter((c) => situacaoCupom(c).texto === 'no ar').length;
+    const vencidos = cupons.filter((c) => situacaoCupom(c).texto === 'vencido').length;
+
+    el.innerHTML = `
+      <dl class="numeros" style="--colunas:3">
+        <div><dt>No link da bio agora</dt><dd>${noAr}</dd></div>
+        <div><dt>Cadastrados</dt><dd>${cupons.length}</dd></div>
+        <div><dt>Vencidos</dt><dd>${vencidos}${vencidos ? '<small>somem sozinhos da bio</small>' : ''}</dd></div>
+      </dl>
+      <div class="cartao">
+        <div class="cartao-titulo">
+          <h2>Meus cupons e links de desconto</h2>
+          <div class="acoes" style="gap:8px">
+            <a class="botao" href="${LINK_BIO}" target="_blank" rel="noopener">${ic('externo')} Ver no link da bio</a>
+            <button type="button" class="botao principal" data-novo-cupom>${ic('mais')} Adicionar cupom</button>
+          </div>
+        </div>
+        <p class="nota" style="margin-bottom:10px">O que estiver "no ar" aparece no seu link da bio na hora, nesta ordem. Arraste pela alcinha para mudar a ordem, use o olhinho para esconder sem apagar. Cupom vencido some sozinho da bio.</p>
+        ${cupons.length ? `<div class="tabela-caixa"><table>
+          <thead><tr><th class="curto"><span class="sr">Ordem</span></th><th>Loja</th><th>Desconto</th><th>Cupom</th><th>Validade</th><th>Situação</th><th class="curto"><span class="sr">Ações</span></th></tr></thead>
+          <tbody>${cupons.map((c) => {
+            const s = situacaoCupom(c);
+            return `<tr data-id="${esc(c.id)}" class="${c.ativo === false ? 'escondido' : ''}">
+              <td class="curto"><button type="button" class="icone-botao alca" aria-label="Arrastar para mudar a ordem (ou use as setas do teclado)">${ic('alca')}</button></td>
+              <td><b style="font-weight:500">${esc(c.marca)}</b><span class="sub trunca" title="${esc(c.descricao || '')}">${esc(c.descricao || '')}</span></td>
+              <td>${esc(c.desconto || '')}</td>
+              <td>${c.codigo ? `<code class="codigo-cupom">${esc(c.codigo)}</code>` : '<span class="sub">só link</span>'}</td>
+              <td style="white-space:nowrap">${c.validade ? dataBR(c.validade) : '<span class="sub">sem prazo</span>'}</td>
+              <td><span class="pilula ${s.classe}">${s.texto}</span></td>
+              <td class="curto"><div class="acoes">
+                ${c.link ? `<a class="icone-botao" href="${esc(c.link)}" target="_blank" rel="noopener" aria-label="Testar o link">${ic('externo')}</a>` : ''}
+                <button type="button" class="icone-botao olho${c.ativo === false ? ' desligado' : ''}" data-olho aria-pressed="${c.ativo !== false}" aria-label="${c.ativo === false ? 'Escondido da bio. Clique para mostrar' : 'Visível na bio. Clique para esconder'}">${ic(c.ativo === false ? 'olhoFechado' : 'olho')}</button>
+                <button type="button" class="icone-botao" data-edita aria-label="Editar">${ic('editar')}</button>
+                <button type="button" class="icone-botao" data-apaga aria-label="Apagar">${ic('apagar')}</button>
+              </div></td></tr>`;
+          }).join('')}</tbody></table></div>`
+          : '<p class="vazio">Nenhum cupom ainda. Clique em "Adicionar cupom" e ele já aparece no seu link da bio.</p>'}
+      </div>`;
+
+    $('[data-novo-cupom]', el).addEventListener('click', () => editaCupom());
+    const tbody = $('tbody', el);
+    if (!tbody) return;
+    const acha = (tr) => cupons.find((c) => String(c.id) === tr.dataset.id);
+    tbody.addEventListener('click', async (e) => {
+      const tr = e.target.closest('tr[data-id]');
+      const c = tr && acha(tr);
+      if (!c) return;
+      if (e.target.closest('[data-olho]')) {
+        if (await grava('cupons', 'alterar', { ativo: c.ativo === false }, c.id)) { recado(c.ativo === false ? 'Cupom de volta na bio.' : 'Cupom escondido da bio.'); recarrega('cupons'); }
+      } else if (e.target.closest('[data-edita]')) {
+        editaCupom(c);
+      } else if (e.target.closest('[data-apaga]')) {
+        if (confirm(`Apagar o cupom da ${c.marca}? Isso não pode ser desfeito.`) && await grava('cupons', 'apagar', null, c.id)) { recado('Cupom apagado.'); recarrega('cupons'); }
+      }
+    });
+
+    /* arrastar para mudar a ordem (mouse, dedo ou setas do teclado) */
+    let tempo;
+    const salva = () => {
+      clearTimeout(tempo);
+      tempo = setTimeout(async () => {
+        const mudancas = $$('tr[data-id]', tbody).map((tr, i) => ({ id: tr.dataset.id, ordem: i + 1 }))
+          .filter(({ id, ordem }) => { const c = cupons.find((x) => String(x.id) === id); return c && num(c.ordem) !== ordem; });
+        if (!mudancas.length) return;
+        const ok = await Promise.all(mudancas.map(({ id, ordem }) => grava('cupons', 'alterar', { ordem }, id)));
+        if (ok.every(Boolean)) recado('Ordem salva. A bio já mostra assim.');
+        recarrega('cupons');
+      }, 350);
+    };
+    $$('.alca', tbody).forEach((alca) => {
+      alca.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const linha = alca.closest('tr');
+        linha.classList.add('arrastando');
+        alca.setPointerCapture(e.pointerId);
+        const mover = (ev) => {
+          const alvo = document.elementFromPoint(ev.clientX, ev.clientY);
+          const tr = alvo && alvo.closest('tr[data-id]');
+          if (!tr || tr === linha || tr.parentNode !== tbody) return;
+          const r = tr.getBoundingClientRect();
+          tbody.insertBefore(linha, ev.clientY > r.top + r.height / 2 ? tr.nextSibling : tr);
+        };
+        const soltar = () => {
+          alca.removeEventListener('pointermove', mover); alca.removeEventListener('pointerup', soltar); alca.removeEventListener('pointercancel', soltar);
+          linha.classList.remove('arrastando'); salva();
+        };
+        alca.addEventListener('pointermove', mover); alca.addEventListener('pointerup', soltar); alca.addEventListener('pointercancel', soltar);
+      });
+      alca.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        e.preventDefault();
+        const linha = alca.closest('tr');
+        const vizinho = e.key === 'ArrowUp' ? linha.previousElementSibling : linha.nextElementSibling;
+        if (!vizinho) return;
+        tbody.insertBefore(linha, e.key === 'ArrowUp' ? vizinho : vizinho.nextSibling);
+        alca.focus(); salva();
+      });
+    });
+  }
+
+  function editaCupom(c) {
+    const novo = !c;
+    const maiorOrdem = Math.max(0, ...(dados.cupons || []).map((x) => num(x.ordem)));
+    formulario({
+      titulo: novo ? 'Adicionar cupom' : 'Editar cupom',
+      valores: c || { ativo: true },
+      campos: [
+        { nome: 'marca', rotulo: 'Loja ou marca', obrigatorio: true, meia: true, placeholder: 'Ex: nome da loja' },
+        { nome: 'desconto', rotulo: 'Desconto (aparece em destaque)', meia: true, placeholder: 'Ex: 10% OFF ou Frete grátis' },
+        { nome: 'codigo', rotulo: 'Código do cupom', meia: true, placeholder: 'Ex: WAL10', dica: 'Deixe vazio se for só link de desconto.' },
+        { nome: 'validade', rotulo: 'Válido até', tipo: 'date', meia: true, dica: 'Opcional. Depois dessa data o cupom some sozinho da bio.' },
+        { nome: 'link', rotulo: 'Seu link de afiliada', tipo: 'url', placeholder: 'https://...', dica: 'Para onde a pessoa vai ao tocar em "Pegar desconto".' },
+        { nome: 'descricao', rotulo: 'Frase curtinha (opcional)', placeholder: 'Ex: na primeira compra do app' },
+        { nome: 'ativo', rotulo: 'Mostrar no link da bio', tipo: 'caixa' }
+      ],
+      aoSalvar: async (f) => {
+        if (!f.codigo && !f.link) { recado('Coloque o código do cupom ou o link (ou os dois).', true); return false; }
+        if (f.link && !/^https?:\/\//i.test(f.link)) f.link = 'https://' + f.link;
+        if (f.codigo) f.codigo = f.codigo.replace(/\s+/g, '').toUpperCase();
+        const ok = novo ? await grava('cupons', 'inserir', { ...f, ordem: maiorOrdem + 1 }) : await grava('cupons', 'alterar', f, c.id);
+        if (ok) { recado(novo ? 'Cupom adicionado. Já está na bio!' : 'Cupom salvo.'); recarrega('cupons'); }
+        return ok;
+      },
+      aoApagar: novo ? null : async () => { const ok = await grava('cupons', 'apagar', null, c.id); if (ok) { recado('Cupom apagado.'); recarrega('cupons'); } return ok; }
+    });
+  }
+
+  /* =========================================================
      ABA 6: TRANSCRIÇÕES
      Guarda vídeos de referência (YouTube, Instagram, TikTok) com o
      roteiro transcrito e as suas observações. A transcrição é feita no
@@ -1510,6 +1658,7 @@
   const ABAS = {
     portfolio: { titulo: 'Portfólio', desenha: desenhaPortfolio },
     marcas: { titulo: 'Marcas', desenha: desenhaMarcas },
+    cupons: { titulo: 'Cupons', desenha: desenhaCupons },
     calendario: { titulo: 'Calendário', desenha: desenhaCalendario },
     campanhas: { titulo: 'Campanhas', desenha: desenhaCampanhas },
     checklist: { titulo: 'Checklist portfólio', desenha: desenhaChecklist },
