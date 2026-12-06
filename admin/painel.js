@@ -250,7 +250,7 @@
 
   /* ---------- 4. DADOS ---------- */
   const dados = { videos: null, marcas: null, calendario: null, campanhas: null, transcricoes: null, cupons: null, visitas: null, marcados: new Set(), site: null,
-    art: { metricas: null, eventos: null, empresas: null } };
+    art: { eventos: null, empresas: null } };
   /* visitas do portfólio artístico (as outras são do portfólio UGC) */
   const eArtistico = (v) => String(v.pagina || '').startsWith('/artistico');
 
@@ -295,7 +295,6 @@
     campanhas: async () => { dados.campanhas = await ler('campanhas'); },
     transcricoes: async () => { dados.transcricoes = await ler('transcricoes'); },
     cupons: async () => { dados.cupons = await ler('cupons'); },
-    art_metricas: async () => { dados.art.metricas = await ler('artistico_metricas'); },
     art_eventos: async () => { dados.art.eventos = await ler('artistico_eventos'); },
     art_empresas: async () => { dados.art.empresas = await ler('artistico_empresas'); },
     visitas: carregaVisitas,
@@ -1462,22 +1461,16 @@
   /* =========================================================
      ABA: PORTFÓLIO ARTÍSTICO
      Visitas do site artístico (as linhas de "visitas" com página /artistico)
-     e três listas simples: métricas, eventos e empresas trabalhadas.
+     e duas listas simples: eventos e empresas trabalhadas.
+     O site artístico grava a linguagem aberta na página de trabalhos
+     (/artistico/linguagem.html?tipo=teatro). Quem abriu a linguagem vindo
+     da página inicial fica com origem "Dentro do site": conta para a
+     linguagem, mas não como uma visita nova.
      ========================================================= */
   const LINK_ARTISTICO = 'https://waalmeireles.github.io/artistico/';
+  const LINGUAGENS = [['performance', 'Performance'], ['teatro', 'Teatro'], ['circo', 'Circo']];
+  const DENTRO_DO_SITE = 'Dentro do site';
   const LISTAS_ART = {
-    metricas: {
-      tabela: 'artistico_metricas', titulo: 'Métricas', botao: 'Adicionar métrica', novo: 'Nova métrica', editar: 'Editar métrica',
-      vazio: 'Anote aqui os números que você quer acompanhar, como seguidores ou views de um vídeo.',
-      colunas: [['nome', 'Métrica'], ['valor', 'Valor'], ['data', 'Anotado em']],
-      campos: [
-        { nome: 'nome', rotulo: 'Métrica', obrigatorio: true, placeholder: 'Ex: Seguidores no Instagram' },
-        { nome: 'valor', rotulo: 'Valor', meia: true, placeholder: 'Ex: 12,4 mil' },
-        { nome: 'data', rotulo: 'Anotado em', tipo: 'date', meia: true },
-        { nome: 'obs', rotulo: 'Observação (opcional)', tipo: 'textarea' }
-      ],
-      ordem: (a, b) => String(b.data || '').localeCompare(String(a.data || ''))
-    },
     eventos: {
       tabela: 'artistico_eventos', titulo: 'Eventos', botao: 'Adicionar evento', novo: 'Novo evento', editar: 'Editar evento',
       vazio: 'Festivais, mostras, apresentações e oficinas que você fez entram aqui.',
@@ -1506,7 +1499,17 @@
 
   function desenhaArtistico() {
     const el = $('#aba-artistico');
-    const visitas = (dados.visitas || []).filter(eArtistico);
+    const doArtistico = (dados.visitas || []).filter(eArtistico);
+    const visitas = doArtistico.filter((v) => v.origem !== DENTRO_DO_SITE);
+    /* quantas vezes cada linguagem foi aberta nos últimos 14 dias */
+    const porLinguagem = new Map(LINGUAGENS.map(([k]) => [k, 0]));
+    doArtistico.forEach((v) => {
+      const m = String(v.pagina || '').match(/[?&]tipo=([a-z]+)/);
+      if (m && porLinguagem.has(m[1])) porLinguagem.set(m[1], porLinguagem.get(m[1]) + 1);
+    });
+    const rankLing = LINGUAGENS.map(([k, nome]) => [nome, porLinguagem.get(k)]).sort((a, b) => b[1] - a[1]);
+    const totalLing = rankLing.reduce((s, [, n]) => s + n, 0);
+    const empateLing = totalLing > 0 && rankLing[1][1] === rankLing[0][1];
     const dias = [];
     for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); dias.push({ iso: isoLocal(d), dia: d.getDate(), n: 0 }); }
     const porDia = new Map(dias.map((d) => [d.iso, d]));
@@ -1546,7 +1549,7 @@
       <dl class="numeros" style="--colunas:5">
         <div><dt>Visitas em 14 dias</dt><dd>${semVisitas || total14}</dd></div>
         <div><dt>Visitas hoje</dt><dd>${semVisitas || dias[dias.length - 1].n}</dd></div>
-        <div><dt>De onde mais vêm</dt><dd>${rankOrigens.length ? `${esc(rankOrigens[0][0])}<small>${plural(rankOrigens[0][1], 'visita', 'visitas')}</small>` : 'Sem dados'}</dd></div>
+        <div><dt>Linguagem mais vista</dt><dd>${totalLing ? empateLing ? `Empate<small>${plural(rankLing[0][1], 'vez', 'vezes')} cada</small>` : `${rankLing[0][0]}<small>${plural(rankLing[0][1], 'vez', 'vezes')}</small>` : 'Sem dados'}</dd></div>
         <div><dt>Eventos</dt><dd>${qtd('eventos')}</dd></div>
         <div><dt>Empresas</dt><dd>${qtd('empresas')}</dd></div>
       </dl>
@@ -1568,7 +1571,15 @@
             : '<p class="vazio">Aqui vai aparecer de onde as pessoas vieram: Instagram, link da bio, Google ou direto pelo endereço.</p>'}
         </div>
       </div>
-      ${cartaoLista('metricas')}
+      <div class="cartao">
+        <div class="cartao-titulo"><h2>Linguagens mais vistas nos últimos 14 dias</h2></div>
+        ${dados.visitas === null ? semTabela('visitas') : totalLing
+          ? `<ul class="origens">${rankLing.map(([nome, n]) => {
+              const pct = Math.round((n / totalLing) * 100) || 0;
+              return `<li><span>${nome}</span><b>${n} <small>(${pct}%)</small></b><span class="trilho"><span style="width:${pct}%"></span></span></li>`;
+            }).join('')}</ul>`
+          : '<p class="vazio">Quando alguém abrir Teatro, Circo ou Performance no seu site, aparece aqui qual delas estão vendo mais.</p>'}
+      </div>
       ${cartaoLista('eventos')}
       ${cartaoLista('empresas')}`;
 
