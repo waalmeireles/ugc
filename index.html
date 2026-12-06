@@ -399,6 +399,8 @@ section{scroll-margin-top:calc(var(--topo) + 8px)}
 .filtro-atalho{text-decoration:none;color:var(--rosa);border-color:var(--rosa);font-weight:600}
 .filtro-atalho:hover{background:var(--rosa);color:var(--creme-claro)}
 .bloco-nicho + .bloco-nicho{margin-top:56px}
+.videos-aviso{text-align:center;margin:32px 0;color:var(--tinta-suave);font-size:.95rem}
+.filtro[hidden]{display:none}
 .bloco-nicho.sumindo{display:none}
 /* títulos dos nichos: nome numa pílula laranja com sombra de adesivo e estrelinha dourada,
    contagem numa bolinha marrom e uma linha laranja que some até o fim */
@@ -1390,8 +1392,8 @@ a.tocar-video{display:block}
       </header>
       <div class="filtros revelar" id="filtros" role="group" aria-label="Filtrar trabalhos por nicho"></div>
       <p class="sr-only" id="aviso-filtro" aria-live="polite"></p>
-      <!-- um carrossel por nicho, montado a partir da lista TRABALHOS lá embaixo -->
-      <div id="blocos-nichos"></div>
+      <!-- um carrossel por nicho, montado com os vídeos do painel (a lista TRABALHOS lá embaixo é a reserva) -->
+      <div id="blocos-nichos"><p class="videos-aviso">Carregando os vídeos...</p></div>
     </div>
   </section>
 
@@ -1949,6 +1951,13 @@ const DEPOIMENTOS = [
         </div>
       </div>`;
   }).join('');
+  if (!blocosNichos.innerHTML.trim()) {
+    blocosNichos.innerHTML = '<p class="videos-aviso">Vídeos novos chegando em breve ✦</p>';
+  }
+  /* nicho sem vídeo não ganha botão de filtro */
+  filtros.querySelectorAll('button.filtro').forEach((b) => {
+    b.hidden = b.dataset.filtro !== 'todos' && !lista.some((t) => t.nicho === b.dataset.filtro);
+  });
   if (jaVisivel) {
     /* montado de novo depois que a página abriu: já aparece, e o filtro volta para "Todos" */
     blocosNichos.querySelectorAll('.revelar').forEach((b) => b.classList.add('visivel'));
@@ -2007,10 +2016,17 @@ const DEPOIMENTOS = [
     ph.appendChild(iframe);
   };
 
-  montaTrabalhos(TRABALHOS);
   window.addEventListener('resize', atualizaSetas);
-  /* o js/site.js chama isto quando os vídeos do painel chegam */
-  window.siteUGC = { montaTrabalhos: (lista) => montaTrabalhos(lista, true) };
+  /* QUEM MANDA NOS VÍDEOS É O PAINEL: o js/site.js busca a tabela "videos" no banco e chama
+     montaDoBanco. A lista TRABALHOS lá de cima é só reserva: entra se o banco não responder
+     (sem internet, Supabase fora do ar) ou se nada chegar em 8 segundos. */
+  let videosMontados = false;
+  const montaUmaVez = (lista) => { videosMontados = true; montaTrabalhos(lista, true); };
+  window.siteUGC = {
+    montaDoBanco: (lista) => montaUmaVez(lista),
+    usaReserva: () => { if (!videosMontados) montaUmaVez(TRABALHOS); }
+  };
+  setTimeout(() => window.siteUGC.usaReserva(), 8000);
 
   filtros.addEventListener('click', (e) => {
     const botao = e.target.closest('button.filtro');

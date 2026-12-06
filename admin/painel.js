@@ -324,8 +324,8 @@
     const linksNoBanco = new Set(videos.map((v) => codigoYoutube(v.link)).filter(Boolean));
     const doSite = listaSite.filter((t) => t && t.video && !linksNoBanco.has(t.video));
     const podeImportar = dados.videos !== null && !videos.some((v) => !v.exemplo) && doSite.length > 0;
-    /* enquanto o banco não tem vídeo de verdade visível, o site usa a lista do index.html */
-    const noSite = noAr.length ? noAr : listaSite;
+    /* o site mostra exatamente os vídeos visíveis daqui (a lista do index.html é só reserva se o banco cair) */
+    const noSite = dados.videos === null ? listaSite : noAr;
 
     /* visitas por dia: últimos 14 dias */
     const dias = [];
@@ -379,8 +379,8 @@
           <button type="button" class="botao principal" data-novo-video>${ic('mais')} Adicionar vídeo</button>
         </div>
         <p class="nota" style="margin-bottom:10px">${noAr.length
-          ? 'O site mostra estes vídeos, nesta ordem. Arraste pela alcinha para mudar a ordem, e use o olhinho para mostrar ou esconder.'
-          : 'Enquanto não houver nenhum vídeo visível aqui (sem contar o exemplo), o site continua mostrando a lista antiga. O site só mostra vídeos do YouTube.'}</p>
+          ? 'O site mostra estes vídeos, nesta ordem, e o que você mudar aqui aparece no site na hora, sem precisar publicar. Arraste pela alcinha para mudar a ordem, e use o olhinho para mostrar ou esconder.'
+          : 'Nenhum vídeo visível agora: o site mostra o aviso "Vídeos novos chegando em breve". Mostre ou adicione um vídeo e ele aparece no site na hora. O site só mostra vídeos do YouTube.'}</p>
         ${podeImportar ? `<div class="importa">
             <p>O seu site hoje mostra <b>${plural(doSite.length, 'vídeo', 'vídeos')}</b> que ainda não estão aqui no painel. Traga todos de uma vez, na mesma ordem e nos mesmos nichos, para poder esconder, reordenar e editar por aqui. O site continua igual.</p>
             <button type="button" class="botao principal" data-importa>${ic('baixar')} Trazer os ${doSite.length} vídeos do site</button>

@@ -1,7 +1,7 @@
 /* =========================================================
    PORTFÓLIO LIGADO AO PAINEL
-   1. Vídeos: lê a tabela "videos" e remonta a vitrine. Se o banco não responder,
-      ou ainda não tiver nenhum vídeo visível, o site continua com a lista do index.html.
+   1. Vídeos: lê a tabela "videos" e monta a vitrine com o que está no painel.
+      Só se o banco não responder o site usa a lista reserva do index.html.
    2. Formulário de contato: grava o recado na tabela "marcas", como Lead.
    3. Visitas: grava uma linha na tabela "visitas" (quando, qual página e de onde veio).
       Não usa nenhum serviço de fora e não guarda nada de quem visitou.
@@ -17,18 +17,23 @@
     return m ? m[1] : '';
   };
 
+  /* O que está no painel é o que aparece no site, toda vez que a página abre.
+     Só se o banco não responder é que o site usa a lista reserva do index.html. */
   async function carregaVideos() {
-    if (!banco || !window.siteUGC) return;
+    const site = window.siteUGC;
+    if (!site) return;
+    if (!banco) { site.usaReserva(); return; }
     try {
-      /* as trancas do banco só entregam os vídeos visíveis e que não são exemplo */
-      const { data, error } = await banco.from('videos').select('*');
-      if (error || !Array.isArray(data)) return;
+      /* visitantes só recebem os vídeos visíveis e que não são exemplo (trancas do banco);
+         o filtro abaixo garante o mesmo quando quem abre o site é você, logada */
+      const { data, error } = await banco.from('videos').select('titulo,marca,link,nicho,destaque,ordem,visivel,exemplo,criado_em');
+      if (error || !Array.isArray(data)) { site.usaReserva(); return; }
       const lista = data
         .filter((v) => v.visivel !== false && !v.exemplo && NICHOS_DO_SITE.includes(v.nicho) && codigoYoutube(v.link))
         .sort((a, b) => (Number(a.ordem) || 0) - (Number(b.ordem) || 0) || String(a.criado_em || '').localeCompare(String(b.criado_em || '')))
         .map((v) => ({ nicho: v.nicho, nome: v.titulo || v.marca || '', video: codigoYoutube(v.link), destaque: v.destaque || '' }));
-      if (lista.length) window.siteUGC.montaTrabalhos(lista);
-    } catch (_) { /* sem banco: fica a lista do index.html */ }
+      site.montaDoBanco(lista);
+    } catch (_) { site.usaReserva(); }
   }
 
   /* ---------- 2. Formulário de contato ---------- */
