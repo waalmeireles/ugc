@@ -107,6 +107,22 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .numeros dd{margin:2px 0 0;font-size:17px;font-weight:600;color:var(--marrom-escuro);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .numeros dd small{display:block;font-size:11.5px;font-weight:400;color:var(--tinta-suave)}
 
+/* trazer os vídeos do site */
+.importa{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 12px;padding:12px 14px;
+  background:var(--laranja-claro);border-radius:var(--raio-p);font-size:12.5px;color:var(--marrom-escuro);
+}
+.importa p{margin:0;flex:1 1 320px;line-height:1.5}
+.importa b{font-weight:600}
+
+/* views do UGC Canvas */
+.subtitulo{margin:0 0 10px;font-size:12.5px;font-weight:600;color:var(--tinta-suave)}
+.canvas .origens a{color:inherit;text-decoration:none}
+.canvas .origens a:hover{text-decoration:underline;text-underline-offset:2px}
+.canvas .origens small{font-size:11px}
+.pilula.canvas-ativa{background:var(--verde-fundo);color:var(--verde)}
+.pilula.canvas-encerrada{background:var(--cinza-fundo);color:var(--cinza)}
+
 /* barra de ferramentas */
 .ferramentas{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
 .ferramentas .espaco{flex:1}
@@ -412,3 +428,13 @@ dialog.janela::backdrop{background:rgba(43,30,22,.4)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .ferramentas .busca input{padding-left:32px}
+.duas-colunas.canvas{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.canvas td.num,.canvas th.num{white-space:nowrap}
+@media (max-width:900px){
+  .duas-colunas.canvas{grid-template-columns:minmax(0,1fr)}
+  .canvas .tabela-caixa th,.canvas .tabela-caixa td{padding-left:8px;padding-right:8px}
+}
+@media (max-width:700px){
+  .canvas-numeros dd{font-size:14.5px}
+  .canvas .sub{display:none}
+}

@@ -165,11 +165,36 @@
   }
 
   /* ---------- 4. DADOS ---------- */
-  const dados = { videos: null, marcas: null, calendario: null, campanhas: null, visitas: null, marcados: new Set() };
+  const dados = { videos: null, marcas: null, calendario: null, campanhas: null, visitas: null, marcados: new Set(), site: null };
+
+  /* CONTEÚDO DO SITE: lê a parte "SEUS DADOS" do index.html do portfólio
+     (vídeos, perfis e views do UGC Canvas). Assim o painel mostra exatamente
+     o que está no site, sem copiar nada à mão. Se não conseguir, a aba só
+     avisa nessa parte. */
+  async function carregaSite() {
+    try {
+      const r = await fetch('../index.html', { cache: 'no-store' });
+      if (!r.ok) throw new Error('sem index');
+      const html = await r.text();
+      const ini = html.indexOf('const MARCAS');
+      const fim = html.lastIndexOf('/*', html.indexOf('A PARTIR DAQUI É O FUNCIONAMENTO'));
+      if (ini < 0 || fim <= ini) throw new Error('formato mudou');
+      const pega = new Function(html.slice(ini, fim) + `
+        return { TRABALHOS: typeof TRABALHOS !== 'undefined' ? TRABALHOS : [],
+                 PERFIS_CANVAS: typeof PERFIS_CANVAS !== 'undefined' ? PERFIS_CANVAS : [],
+                 VIDEOS_CANVAS: typeof VIDEOS_CANVAS !== 'undefined' ? VIDEOS_CANVAS : [] };`);
+      dados.site = pega();
+    } catch (_) { dados.site = null; }
+  }
 
   async function carregaVisitas() {
     const inicio = new Date(); inicio.setHours(0, 0, 0, 0); inicio.setDate(inicio.getDate() - 13);
     dados.visitas = await ler('visitas', (q) => q.gte('data', inicio.toISOString()).order('data'));
+    /* apaga a única visita de teste que o Claude fez ao conferir o banco */
+    if (dados.visitas && dados.visitas.some((v) => v.pagina === '/teste-claude')) {
+      try { await banco.from('visitas').delete().eq('pagina', '/teste-claude'); } catch (_) {}
+      dados.visitas = dados.visitas.filter((v) => v.pagina !== '/teste-claude');
+    }
   }
   async function carregaMarcados() {
     const linhas = await ler('marcados');
@@ -181,7 +206,8 @@
     calendario: async () => { dados.calendario = await ler('calendario'); },
     campanhas: async () => { dados.campanhas = await ler('campanhas'); },
     visitas: carregaVisitas,
-    marcados: carregaMarcados
+    marcados: carregaMarcados,
+    site: carregaSite
   };
   const recarrega = async (...tabelas) => { await Promise.all(tabelas.map((t) => CARREGA[t]())); desenha(); };
 
@@ -292,6 +318,13 @@
     const visitas = dados.visitas || [];
     const videos = (dados.videos || []).slice().sort(ordemVideos);
     const noAr = videos.filter((v) => v.visivel !== false && !v.exemplo && codigoYoutube(v.link));
+    /* vídeos que o site mostra hoje pela lista do index.html e que ainda não estão no banco */
+    const listaSite = (dados.site && dados.site.TRABALHOS) || [];
+    const linksNoBanco = new Set(videos.map((v) => codigoYoutube(v.link)).filter(Boolean));
+    const doSite = listaSite.filter((t) => t && t.video && !linksNoBanco.has(t.video));
+    const podeImportar = dados.videos !== null && !videos.some((v) => !v.exemplo) && doSite.length > 0;
+    /* enquanto o banco não tem vídeo de verdade visível, o site usa a lista do index.html */
+    const noSite = noAr.length ? noAr : listaSite;
 
     /* visitas por dia: últimos 14 dias */
     const dias = [];
@@ -309,16 +342,17 @@
     const rankOrigens = [...origens.entries()].sort((a, b) => b[1] - a[1]);
 
     const porNicho = new Map();
-    noAr.forEach((v) => porNicho.set(v.nicho, (porNicho.get(v.nicho) || 0) + 1));
+    noSite.forEach((v) => porNicho.set(v.nicho, (porNicho.get(v.nicho) || 0) + 1));
     const nichoForte = [...porNicho.entries()].sort((a, b) => b[1] - a[1])[0];
+    const empateNicho = nichoForte && [...porNicho.values()].filter((n) => n === nichoForte[1]).length > 1;
 
     const semVisitas = dados.visitas === null ? 'Sem dados' : null;
     el.innerHTML = `
       <dl class="numeros" style="--colunas:5">
         <div><dt>Visitas em 14 dias</dt><dd>${semVisitas || total14}</dd></div>
         <div><dt>Visitas hoje</dt><dd>${semVisitas || hoje}</dd></div>
-        <div><dt>Vídeos no ar</dt><dd>${dados.videos === null ? 'Sem dados' : noAr.length}</dd></div>
-        <div><dt>Nicho mais forte</dt><dd title="O nicho com mais vídeos no ar">${nichoForte ? `${esc(nichoNome(nichoForte[0]))}<small>${plural(nichoForte[1], 'vídeo', 'vídeos')}</small>` : 'Sem dados'}</dd></div>
+        <div><dt>Vídeos no site</dt><dd>${noSite.length || (dados.videos === null ? 'Sem dados' : 0)}</dd></div>
+        <div><dt>Nicho mais forte</dt><dd title="O nicho com mais vídeos no site">${nichoForte ? empateNicho ? `Empate<small>${plural(nichoForte[1], 'vídeo', 'vídeos')} em cada</small>` : `${esc(nichoNome(nichoForte[0]))}<small>${plural(nichoForte[1], 'vídeo', 'vídeos')}</small>` : 'Sem dados'}</dd></div>
         <div><dt>De onde mais vêm</dt><dd>${rankOrigens.length ? `${esc(rankOrigens[0][0])}<small>${plural(rankOrigens[0][1], 'visita', 'visitas')}</small>` : 'Sem dados'}</dd></div>
       </dl>
       <div class="duas-colunas">
@@ -346,12 +380,96 @@
         <p class="nota" style="margin-bottom:10px">${noAr.length
           ? 'O site mostra estes vídeos, nesta ordem. Arraste pela alcinha para mudar a ordem, e use o olhinho para mostrar ou esconder.'
           : 'Enquanto não houver nenhum vídeo visível aqui (sem contar o exemplo), o site continua mostrando a lista antiga. O site só mostra vídeos do YouTube.'}</p>
+        ${podeImportar ? `<div class="importa">
+            <p>O seu site hoje mostra <b>${plural(doSite.length, 'vídeo', 'vídeos')}</b> que ainda não estão aqui no painel. Traga todos de uma vez, na mesma ordem e nos mesmos nichos, para poder esconder, reordenar e editar por aqui. O site continua igual.</p>
+            <button type="button" class="botao principal" data-importa>${ic('baixar')} Trazer os ${doSite.length} vídeos do site</button>
+          </div>` : ''}
         ${dados.videos === null ? semTabela('videos') : videos.length ? tabelaVideos(videos) : '<p class="vazio">Nenhum vídeo ainda. Clique em "Adicionar vídeo".</p>'}
-      </div>`;
+      </div>
+      ${cartaoCanvas()}`;
 
     $('[data-novo-video]', el).addEventListener('click', () => editaVideo());
+    const importa = $('[data-importa]', el);
+    if (importa) importa.addEventListener('click', () => importaVideosDoSite(importa));
     ligaGrafico(el);
     ligaTabelaVideos(el);
+  }
+
+  async function importaVideosDoSite(botao) {
+    const lista = ((dados.site && dados.site.TRABALHOS) || []).filter((t) => t && t.video);
+    if (!lista.length) return;
+    botao.disabled = true;
+    botao.textContent = 'Trazendo os vídeos...';
+    const linhas = lista.map((t, i) => ({
+      titulo: t.nome || 'Vídeo', link: 'https://youtube.com/shorts/' + t.video,
+      nicho: t.nicho || null, destaque: t.destaque || null, ordem: i + 1, visivel: true
+    }));
+    if (await grava('videos', 'inserir', linhas)) recado(`Pronto! ${plural(linhas.length, 'vídeo trazido', 'vídeos trazidos')} do site.`);
+    recarrega('videos');
+  }
+
+  /* views escritas do jeito do site: 1,9 mi e 78,8 mil */
+  const views = (n) => {
+    n = num(n);
+    const curto = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+    if (n >= 1e6) return `${curto(n / 1e6)} mi`;
+    if (n >= 1e3) return `${curto(n / 1e3)} mil`;
+    return String(n);
+  };
+
+  /* VIEWS DO UGC CANVAS: os mesmos números que aparecem no site */
+  function cartaoCanvas() {
+    const site = dados.site;
+    if (!site) return `<div class="cartao"><div class="cartao-titulo"><h2>Views do UGC Canvas</h2></div>
+      <p class="vazio">Não consegui ler os números do site agora. Recarregue a página para tentar de novo.</p></div>`;
+    const destaques = (site.VIDEOS_CANVAS || []).filter((v) => num(v.views) > 0).slice().sort((a, b) => num(b.views) - num(a.views));
+    const perfis = site.PERFIS_CANVAS || [];
+    const total = destaques.reduce((s, v) => s + num(v.views), 0);
+    const maior = destaques[0];
+    const ativas = perfis.filter((p) => !p.encerrada).length;
+    const encerradas = perfis.length - ativas;
+    const porPerfil = new Map();
+    destaques.forEach((v) => porPerfil.set(v.perfil, (porPerfil.get(v.perfil) || 0) + num(v.views)));
+    const perfilForte = [...porPerfil.entries()].sort((a, b) => b[1] - a[1])[0];
+
+    const linhaVideo = (v, i) => {
+      const pct = maior ? Math.max(2, Math.round((num(v.views) / num(maior.views)) * 100)) : 0;
+      const nome = `${i + 1}. ${esc(v.perfil || '')}${v.rede ? ` <small>${esc(v.rede)}</small>` : ''}`;
+      return `<li><span>${v.link ? `<a href="${esc(v.link)}" target="_blank" rel="noopener">${nome}</a>` : nome}</span><b>${views(v.views)}</b><span class="trilho"><span style="width:${pct}%"></span></span></li>`;
+    };
+    const linhaPerfil = (p) => {
+      const vids = p.videos || [];
+      const soma = vids.reduce((s, v) => s + num(v.views), 0);
+      return `<tr>
+        <td><b style="font-weight:500">${esc(p.campanha || p.perfil)}</b><span class="sub">${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.perfil)}</a>` : esc(p.perfil)}${p.persona ? ` · ${esc(p.persona)}` : ''}</span></td>
+        <td><span class="pilula ${p.encerrada ? 'canvas-encerrada' : 'canvas-ativa'}">${p.encerrada ? 'encerrada' : 'ativa'}</span></td>
+        <td class="num">${vids.length || ''}</td>
+        <td class="num">${soma ? views(soma) : ''}</td></tr>`;
+    };
+    const ordemPerfis = perfis.slice().sort((a, b) => Number(!!a.encerrada) - Number(!!b.encerrada));
+
+    return `<div class="cartao">
+      <div class="cartao-titulo"><h2>Views do UGC Canvas</h2></div>
+      <p class="nota" style="margin-bottom:12px">Os mesmos números que aparecem no seu site. Eles não se atualizam sozinhos: quando tiver números novos, é só me mandar que eu troco no site e aqui muda junto.</p>
+      <dl class="numeros canvas-numeros" style="--colunas:4">
+        <div><dt>Views dos vídeos em destaque</dt><dd>${total ? views(total) : 'Sem dados'}<small>${plural(destaques.length, 'vídeo', 'vídeos')}</small></dd></div>
+        <div><dt>Vídeo mais visto</dt><dd>${maior ? `${views(maior.views)}<small>${esc(maior.perfil || '')}${maior.rede ? ` · ${esc(maior.rede)}` : ''}</small>` : 'Sem dados'}</dd></div>
+        <div><dt>Perfil mais forte</dt><dd>${perfilForte ? `${esc(perfilForte[0])}<small>${views(perfilForte[1])} views</small>` : 'Sem dados'}</dd></div>
+        <div><dt>Perfis</dt><dd>${perfis.length}<small>${plural(ativas, 'ativo', 'ativos')} · ${plural(encerradas, 'encerrado', 'encerrados')}</small></dd></div>
+      </dl>
+      <div class="duas-colunas canvas" style="margin-bottom:0">
+        <div>
+          <h3 class="subtitulo">Vídeos em destaque, do mais visto</h3>
+          ${destaques.length ? `<ul class="origens">${destaques.map(linhaVideo).join('')}</ul>` : '<p class="vazio">Nenhum vídeo em destaque no site.</p>'}
+        </div>
+        <div>
+          <h3 class="subtitulo">Campanhas e perfis</h3>
+          ${perfis.length ? `<div class="tabela-caixa"><table>
+            <thead><tr><th>Campanha</th><th>Situação</th><th class="num">Vídeos</th><th class="num">Views</th></tr></thead>
+            <tbody>${ordemPerfis.map(linhaPerfil).join('')}</tbody></table></div>` : '<p class="vazio">Nenhum perfil no site.</p>'}
+        </div>
+      </div>
+    </div>`;
   }
 
   function graficoVisitas(dias) {
@@ -813,7 +931,7 @@
     const semDados = dados.campanhas === null;
 
     el.innerHTML = `
-      <dl class="numeros" style="--colunas:4">
+      <dl class="numeros canvas-numeros" style="--colunas:4">
         <div><dt>Campanhas</dt><dd>${semDados ? 'Sem dados' : reais.length}</dd></div>
         <div><dt>Ativas</dt><dd>${semDados ? 'Sem dados' : reais.filter((c) => c.ativa !== false).length}</dd></div>
         <div><dt>Valor total</dt><dd>${moeda(somaValor)}<small>ticket médio por vídeo: ${moeda(ticket)}</small></dd></div>
