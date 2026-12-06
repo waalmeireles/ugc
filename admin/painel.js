@@ -75,6 +75,7 @@
     copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
     cupom: '<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M14 5v2M14 11v2M14 17v2"/>',
     pagamentos: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/>',
+    sites: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
     artistico: '<path d="M5 4h14v6.5a7 7 0 0 1-14 0z"/><path d="M8.5 9h2M13.5 9h2M9.5 13.5a3.5 3.5 0 0 0 5 0"/>',
     varinha: '<path d="M4 20 15 9"/><path d="M17 3v3M15.5 4.5h3M20 8v2M19 9h2M12 4v1.5M11.25 4.75h1.5"/>'
   };
@@ -201,7 +202,7 @@
     if (!faltas.size) { el.hidden = true; el.innerHTML = ''; return; }
     el.innerHTML = `<strong>Faltou alguma coisa no banco de dados</strong>
       <ul>${[...faltas.values()].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-      <p>O resto do painel continua funcionando. Para resolver, rode de novo o arquivo ${[...faltas.keys()].every((t) => t.startsWith('artistico')) ? 'artistico.sql' : 'banco.sql'} no Supabase (SQL Editor) e recarregue esta página.</p>`;
+      <p>O resto do painel continua funcionando. Para resolver, rode de novo o arquivo ${[...faltas.keys()].every((t) => t === 'sites') ? 'sites.sql' : [...faltas.keys()].every((t) => t.startsWith('artistico')) ? 'artistico.sql' : 'banco.sql'} no Supabase (SQL Editor) e recarregue esta página.</p>`;
     el.hidden = false;
   }
 
@@ -250,7 +251,7 @@
   }
 
   /* ---------- 4. DADOS ---------- */
-  const dados = { videos: null, marcas: null, calendario: null, campanhas: null, transcricoes: null, cupons: null, visitas: null, marcados: new Set(), site: null,
+  const dados = { videos: null, marcas: null, calendario: null, campanhas: null, transcricoes: null, cupons: null, visitas: null, marcados: new Set(), site: null, sites: null,
     art: { eventos: null, empresas: null } };
   /* visitas do portfólio artístico (as outras são do portfólio UGC) */
   const eArtistico = (v) => String(v.pagina || '').startsWith('/artistico');
@@ -296,6 +297,7 @@
     campanhas: async () => { dados.campanhas = await ler('campanhas'); },
     transcricoes: async () => { dados.transcricoes = await ler('transcricoes'); },
     cupons: async () => { dados.cupons = await ler('cupons'); },
+    sites: async () => { dados.sites = await ler('sites'); },
     art_eventos: async () => { dados.art.eventos = await ler('artistico_eventos'); },
     art_empresas: async () => { dados.art.empresas = await ler('artistico_empresas'); },
     visitas: carregaVisitas,
@@ -1472,7 +1474,68 @@
      ABA: PAGAMENTOS
      Os pagamentos ficam no site Agenda Criativa; esta aba leva até lá.
      ========================================================= */
-  const LINK_PAGAMENTOS = 'https://agenda-criativa-front.vercel.app/painel';
+  /* =========================================================
+     ABA: SITES
+     Lista simples dos sites onde você costuma ter campanhas
+     (tabela "sites", criada pelo sites.sql).
+     ========================================================= */
+  const CAMPOS_SITE = [
+    { nome: 'nome', rotulo: 'Nome do site', obrigatorio: true, placeholder: 'Ex: Squid' },
+    { nome: 'link', rotulo: 'Link', tipo: 'url', placeholder: 'https://...' },
+    { nome: 'obs', rotulo: 'Observação (opcional)', tipo: 'textarea' }
+  ];
+  const linkCompleto = (l) => { const t = String(l || '').trim(); return !t ? '' : /^https?:\/\//i.test(t) ? t : 'https://' + t; };
+  const linkCurto = (l) => linkCompleto(l).replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+
+  function desenhaSites() {
+    const el = $('#aba-sites');
+    const lista = dados.sites;
+    el.innerHTML = `<div class="cartao">
+        <div class="cartao-titulo"><h2>Sites onde tenho campanhas</h2>
+          <button type="button" class="botao principal" data-novo>${ic('mais')} Adicionar site</button></div>
+        ${lista === null ? semTabela('sites', 'Esta aba precisa da tabela "sites". Rode o arquivo sites.sql no Supabase (SQL Editor) e recarregue esta página.')
+          : lista.length ? `<div class="tabela-caixa"><table>
+            <thead><tr><th>Site</th><th>Link</th><th class="curto"><span class="sr">Ações</span></th></tr></thead>
+            <tbody>${lista.slice().sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR')).map((s) => `<tr data-id="${esc(s.id)}">
+              <td><b style="font-weight:500">${esc(s.nome || '')}</b>${s.obs ? `<span class="sub trunca" title="${esc(s.obs)}">${esc(s.obs)}</span>` : ''}</td>
+              <td>${s.link ? `<a href="${esc(linkCompleto(s.link))}" target="_blank" rel="noopener">${esc(linkCurto(s.link))} <span style="display:inline-block;width:13px;height:13px;vertical-align:-1px">${ic('externo').replace('class="ic"', 'class="ic" style="width:13px;height:13px"')}</span></a>` : ''}</td>
+              <td class="curto"><div class="acoes">
+                <button type="button" class="icone-botao" data-edita aria-label="Editar ${esc(s.nome || '')}">${ic('editar')}</button>
+                <button type="button" class="icone-botao" data-apaga aria-label="Apagar ${esc(s.nome || '')}">${ic('apagar')}</button>
+              </div></td></tr>`).join('')}</tbody></table></div>`
+          : '<p class="vazio">Os sites onde você costuma ter campanhas entram aqui, com o link para abrir direto.</p>'}
+      </div>`;
+    const novo = $('[data-novo]', el);
+    if (novo) novo.addEventListener('click', () => editaSite());
+    /* o clique fica no cartão (que é refeito a cada desenho), para não juntar cliques repetidos */
+    $('.cartao', el).addEventListener('click', async (e) => {
+      const tr = e.target.closest('tr[data-id]');
+      const s = tr && (dados.sites || []).find((x) => String(x.id) === tr.dataset.id);
+      if (!s) return;
+      if (e.target.closest('[data-edita]')) editaSite(s);
+      else if (e.target.closest('[data-apaga]')) {
+        if (confirm(`Apagar "${s.nome}"? Isso não pode ser desfeito.`) && await grava('sites', 'apagar', null, s.id)) { recado('Apagado.'); recarrega('sites'); }
+      }
+    });
+  }
+
+  function editaSite(s) {
+    const novo = !s;
+    formulario({
+      titulo: novo ? 'Novo site' : 'Editar site',
+      valores: s || {},
+      campos: CAMPOS_SITE,
+      aoSalvar: async (f) => {
+        f.link = linkCompleto(f.link) || null;
+        const ok = novo ? await grava('sites', 'inserir', f) : await grava('sites', 'alterar', f, s.id);
+        if (ok) { recado(novo ? 'Adicionado.' : 'Salvo.'); recarrega('sites'); }
+        return ok;
+      },
+      aoApagar: novo ? null : async () => { const ok = await grava('sites', 'apagar', null, s.id); if (ok) { recado('Apagado.'); recarrega('sites'); } return ok; }
+    });
+  }
+
+  const LINK_PAGAMENTOS ='https://agenda-criativa-front.vercel.app/painel';
   function desenhaPagamentos() {
     $('#aba-pagamentos').innerHTML = `<div class="cartao">
         <div class="cartao-titulo"><h2>Meus pagamentos</h2></div>
@@ -1872,6 +1935,7 @@
     marcas: { titulo: 'Marcas', desenha: desenhaMarcas },
     cupons: { titulo: 'Cupons e links', desenha: desenhaCupons },
     artistico: { titulo: 'Portfólio artístico', desenha: desenhaArtistico },
+    sites: { titulo: 'Sites de campanhas', desenha: desenhaSites },
     pagamentos: { titulo: 'Pagamentos', desenha: desenhaPagamentos },
     calendario: { titulo: 'Calendário', desenha: desenhaCalendario },
     campanhas: { titulo: 'Campanhas', desenha: desenhaCampanhas },
