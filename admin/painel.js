@@ -190,10 +190,11 @@
   async function carregaVisitas() {
     const inicio = new Date(); inicio.setHours(0, 0, 0, 0); inicio.setDate(inicio.getDate() - 13);
     dados.visitas = await ler('visitas', (q) => q.gte('data', inicio.toISOString()).order('data'));
-    /* apaga a única visita de teste que o Claude fez ao conferir o banco */
-    if (dados.visitas && dados.visitas.some((v) => v.pagina === '/teste-claude')) {
-      try { await banco.from('visitas').delete().eq('pagina', '/teste-claude'); } catch (_) {}
-      dados.visitas = dados.visitas.filter((v) => v.pagina !== '/teste-claude');
+    const eTeste = (v) => v.pagina === '/teste-claude' || v.origem === 'teste-claude';
+    /* apaga as visitas de teste que o Claude fez ao conferir o banco e o site */
+    if (dados.visitas && dados.visitas.some(eTeste)) {
+      try { await banco.from('visitas').delete().or('pagina.eq./teste-claude,origem.eq.teste-claude'); } catch (_) {}
+      dados.visitas = dados.visitas.filter((v) => !eTeste(v));
     }
   }
   async function carregaMarcados() {
