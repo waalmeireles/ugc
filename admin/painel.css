@@ -18,6 +18,9 @@
   --suave:rgba(111,78,55,.08);
   --raio:14px;
   --raio-p:10px;
+  --dourado:#c9a24a;
+  --dourado-texto:#7a5c16;
+  --rosinha:#f2b8a0;
 
   /* estados (sempre com texto junto, nunca só a cor) */
   --vermelho:#a8271f; --vermelho-fundo:#fbe3df;
@@ -49,7 +52,7 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
   background:var(--creme-claro);border-right:1px solid var(--linha);padding:18px 12px 14px;overflow-y:auto;
 }
 .menu-topo{padding:2px 10px 12px;border-bottom:1px solid var(--linha);margin-bottom:6px}
-.menu-marca{margin:0;font-weight:600;font-size:14px;color:var(--marrom)}
+.menu-marca{margin:0;font-weight:600;font-size:14.5px;color:var(--marrom-escuro);line-height:1.25}
 .menu-site{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--tinta-suave);text-decoration:none}
 .menu-site:hover{color:var(--laranja)}
 .menu-site svg.ic{width:12px;height:12px}
@@ -504,3 +507,123 @@ dialog.janela::backdrop{background:rgba(43,30,22,.4)}
   .transc-topo .acoes .botao{flex:1 1 auto;padding:7px 10px;font-size:12px}
   .transc-video{max-width:230px}
 }
+/* janela do TokScript dentro do painel */
+dialog.janela.tokscript{width:min(980px,calc(100% - 24px));max-height:calc(100vh - 24px)}
+.tokscript-corpo{padding:12px 18px;display:flex;flex-direction:column;gap:10px}
+.tokscript-corpo .nota{line-height:1.5}
+.tokscript-corpo iframe{width:100%;height:min(640px,calc(100vh - 260px));min-height:360px;border:1px solid var(--linha);border-radius:var(--raio-p);background:#fff}
+.tokscript-manual summary{cursor:pointer;font-size:12px;color:var(--tinta-suave)}
+.tokscript-manual textarea{margin-top:8px;min-height:90px;resize:vertical}
+@media (max-width:700px){
+  .tokscript-corpo{padding:10px 12px}
+  .tokscript-corpo iframe{height:calc(100vh - 280px)}
+  dialog.janela.tokscript .janela-pe .botao{padding:7px 10px;font-size:12px}
+}
+
+/* =========================================================
+   VIBE CRIADORA: fotinha com orelhas de gata, brilhos,
+   gatinhos e varinha mágica
+   ========================================================= */
+/* brilhinhos que piscam */
+.brilhinho{position:absolute;pointer-events:none;color:var(--dourado);line-height:1;animation:pisca 2.8s ease-in-out infinite}
+.brilhinho::before{content:"✦"}
+@keyframes pisca{0%,100%{opacity:.25;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.1) rotate(20deg)}}
+
+/* perfil no topo do menu */
+.menu-topo{padding:8px 8px 14px}
+.perfil{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.avatar-magico{position:relative;width:64px;height:64px;flex:none;margin-top:10px}
+.avatar-magico img{position:relative;z-index:2;width:64px;height:64px;border-radius:50%;object-fit:cover;display:block;border:3px solid var(--papel)}
+.avatar-magico .aro{
+  position:absolute;inset:-4px;border-radius:50%;z-index:1;
+  background:conic-gradient(from 0deg,var(--dourado),var(--laranja),var(--rosinha),var(--dourado),var(--laranja),var(--dourado));
+  animation:gira 7s linear infinite;
+}
+@keyframes gira{to{transform:rotate(360deg)}}
+.avatar-magico .orelha{
+  position:absolute;top:-11px;z-index:0;width:24px;height:24px;background:var(--marrom);
+  clip-path:polygon(50% 0,100% 100%,0 100%);
+}
+.avatar-magico .orelha::after{content:"";position:absolute;inset:7px 6px 0;background:var(--rosinha);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.avatar-magico .orelha.esquerda{left:2px;transform:rotate(-24deg)}
+.avatar-magico .orelha.direita{right:2px;transform:rotate(24deg)}
+.avatar-magico .b1{top:-6px;right:-12px;font-size:13px}
+.avatar-magico .b2{bottom:0;left:-9px;font-size:9px;animation-delay:.9s;color:var(--laranja)}
+.avatar-magico .b3{bottom:-6px;right:-4px;font-size:8px;animation-delay:1.7s}
+.perfil-texto{min-width:0}
+.menu-papel{
+  margin:2px 0 0;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:500;
+  color:var(--dourado-texto);letter-spacing:.02em;
+}
+.menu-papel svg.ic{width:15px;height:15px;color:var(--laranja)}
+.menu-papel svg.ic path:last-child{stroke:var(--dourado)}
+
+/* item ativo do menu ganha um brilho */
+.menu-item{position:relative}
+.menu-item.ativo::after{content:"✦";position:absolute;right:10px;font-size:11px;color:var(--dourado);animation:pisca 2.8s ease-in-out infinite}
+
+/* gatinho sentado no pé do menu */
+.gato-menu{position:relative;height:74px;margin:4px 0 2px;display:flex;justify-content:center}
+.gato-menu > span[data-desenho]{display:block;width:56px;opacity:.85}
+.gato-menu svg{display:block;width:100%;height:auto}
+.gato-menu .b4{top:6px;left:calc(50% - 46px);font-size:12px;animation-delay:.4s}
+.gato-menu .b5{top:0;left:calc(50% + 36px);font-size:9px;animation-delay:1.4s;color:var(--laranja)}
+
+/* fundo com pontinhos dourados bem suaves */
+.conteudo{background-image:radial-gradient(rgba(201,162,74,.16) 1px,transparent 1.6px);background-size:26px 26px}
+
+/* faixa de boas-vindas */
+.boas-vindas{
+  position:relative;display:flex;align-items:center;gap:14px;margin:30px 0 18px;padding:14px 18px 14px 20px;
+  border-radius:var(--raio);border:1px solid rgba(201,162,74,.45);
+  background:linear-gradient(120deg,#fff8ec 0%,#fbe9da 55%,#f8e3c8 100%);
+  box-shadow:0 10px 26px -20px rgba(74,51,36,.6);
+}
+.boas-vindas-texto{min-width:0;flex:1;padding-right:70px}
+.saudacao{margin:0;font-size:16px;font-weight:600;color:var(--marrom-escuro)}
+.saudacao .estrelinha{color:var(--dourado);display:inline-block;animation:pisca 2.8s ease-in-out infinite}
+.frase{margin:2px 0 0;font-size:12.5px;color:var(--tinta-suave)}
+.gato-espia{position:absolute;right:92px;top:-36px;width:74px;line-height:0}
+.gato-espia svg{width:100%;height:auto;animation:espia 5s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes espia{0%,70%,100%{transform:translateY(0)}78%{transform:translateY(5px)}86%{transform:translateY(0) rotate(-3deg)}}
+.varinha-grande{position:absolute;right:16px;top:50%;width:52px;transform:translateY(-50%) rotate(-8deg);line-height:0}
+.varinha-grande svg{width:100%;height:auto;animation:balanca 4s ease-in-out infinite;transform-origin:15% 85%}
+@keyframes balanca{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}}
+.boas-vindas .b6{top:8px;right:78px;font-size:12px;animation-delay:.3s}
+.boas-vindas .b7{bottom:8px;right:120px;font-size:9px;animation-delay:1.2s;color:var(--laranja)}
+.boas-vindas .b8{top:12px;left:46%;font-size:10px;animation-delay:2s}
+
+/* títulos dos cartões com estrelinha */
+.cartao-titulo h2::before{content:"✦";color:var(--dourado);font-size:11px;margin-right:6px;vertical-align:1px}
+
+/* cartões levantam de leve */
+.cartao{transition:box-shadow .25s ease,transform .25s ease}
+.cartao:hover{box-shadow:0 12px 28px -22px rgba(74,51,36,.55)}
+
+/* estado vazio com patinha */
+.vazio::before{content:"🐾";display:block;font-size:18px;margin-bottom:4px;opacity:.75}
+
+@media (max-width:900px){
+  .boas-vindas{margin-top:26px}
+  .gato-espia{right:72px;width:62px;top:-30px}
+}
+@media (max-width:700px){
+  .boas-vindas{padding:12px 14px;gap:10px}
+  .boas-vindas-texto{padding-right:56px}
+  .saudacao{font-size:14.5px}
+  .frase{font-size:12px}
+  .varinha-grande{width:40px;right:10px}
+  .gato-espia{right:58px;width:54px;top:-26px}
+  .boas-vindas .b8{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .brilhinho,.avatar-magico .aro,.gato-espia svg,.varinha-grande svg,.saudacao .estrelinha,.menu-item.ativo::after{animation:none}
+}
+/* perfil centralizado: fotinha em cima, nome e "criadora e artista" embaixo */
+.menu-topo{text-align:center}
+.perfil{flex-direction:column;gap:8px;margin-bottom:6px}
+.avatar-magico{width:72px;height:72px;margin-top:14px}
+.avatar-magico img{width:72px;height:72px}
+.avatar-magico .orelha{top:-12px;width:27px;height:27px}
+.avatar-magico .orelha::after{inset:8px 7px 0}
+.menu-papel{white-space:nowrap}

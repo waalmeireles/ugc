@@ -72,10 +72,63 @@
     fechar: '<path d="M6 6l12 12M18 6 6 18"/>',
     play: '<path d="M7 5v14l12-7z"/>',
     transcricao: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',
-    copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'
+    copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+    varinha: '<path d="M4 20 15 9"/><path d="M17 3v3M15.5 4.5h3M20 8v2M19 9h2M12 4v1.5M11.25 4.75h1.5"/>'
   };
   const ic = (nome) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ''}</svg>`;
   $$('[data-icone]').forEach((el) => { el.outerHTML = ic(el.dataset.icone); });
+
+  /* desenhos coloridos: gatinhos e varinha mágica */
+  const ESTRELA = (x, y, r, cor) => `<path fill="${cor}" d="M${x} ${y - r}C${x + r * .12} ${y - r * .3} ${x + r * .3} ${y - r * .12} ${x + r} ${y}C${x + r * .3} ${y + r * .12} ${x + r * .12} ${y + r * .3} ${x} ${y + r}C${x - r * .12} ${y + r * .3} ${x - r * .3} ${y + r * .12} ${x - r} ${y}C${x - r * .3} ${y - r * .12} ${x - r * .12} ${y - r * .3} ${x} ${y - r}Z"/>`;
+  const DESENHOS = {
+    /* gatinho espiando por cima da faixa, com as patinhas na borda */
+    gatoEspia: `<svg viewBox="0 0 90 58">
+      <path fill="#6F4E37" d="M17 46C13 30 15 18 21 6l12 12c8-3 16-3 24 0L69 6c6 12 8 24 4 40Z"/>
+      <path fill="#f2b8a0" d="M23 13l7 7-6 2zM67 13l-7 7 6 2z"/>
+      <circle cx="31" cy="37" r="4" fill="#f2b8a0" opacity=".55"/><circle cx="59" cy="37" r="4" fill="#f2b8a0" opacity=".55"/>
+      <path d="M30 30q4 3.5 8 0M52 30q4 3.5 8 0" stroke="#fbf7ea" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path fill="#f2b8a0" d="M42.5 34h5l-2.5 3z"/>
+      <path d="M45 37v2.2q-2.5 2.3-5 .3M45 39.2q2.5 2.3 5 .3" stroke="#fbf7ea" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <path d="M8 33l14 3M8 39l14 0M82 33l-14 3M82 39l-14 0" stroke="#4A3324" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>
+      <ellipse cx="27" cy="50" rx="9" ry="6" fill="#6F4E37"/><ellipse cx="63" cy="50" rx="9" ry="6" fill="#6F4E37"/>
+      <path d="M24 52v-3M28 52v-3M60 52v-3M64 52v-3" stroke="#4A3324" stroke-width="1.2" stroke-linecap="round"/>
+    </svg>`,
+    /* gatinho sentado de costas, com o rabinho enrolado, olhando os brilhos */
+    gatoSentado: `<svg viewBox="0 0 70 74">
+      <path d="M50 66c14-1 17-15 9-22" stroke="#6F4E37" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path fill="#6F4E37" d="M14 70c-5-15-2-29 8-36l-3-19 10 9c4-1.5 8-1.5 12 0l10-9-3 19c10 7 13 21 8 36Z"/>
+      <path fill="#f2b8a0" d="M22 21l5 5-4 1.5zM48 21l-5 5 4 1.5z"/>
+      <ellipse cx="35" cy="72" rx="24" ry="2.5" fill="#4A3324" opacity=".12"/>
+    </svg>`,
+    /* varinha mágica com estrela e brilhos */
+    varinha: `<svg viewBox="0 0 64 64">
+      <path d="M10 56 38 28" stroke="#4A3324" stroke-width="5" stroke-linecap="round"/>
+      <path d="M10 56l6-6" stroke="#D2691E" stroke-width="5" stroke-linecap="round"/>
+      <path d="M33 33l5-5" stroke="#c9a24a" stroke-width="5" stroke-linecap="round"/>
+      <path fill="#c9a24a" stroke="#a8842f" stroke-width="1" stroke-linejoin="round" d="M44 8l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L44 26.6l-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2Z"/>
+      ${ESTRELA(58, 34, 4, '#D2691E')}${ESTRELA(26, 14, 3.5, '#c9a24a')}${ESTRELA(56, 50, 2.6, '#c9a24a')}
+    </svg>`
+  };
+  $$('[data-desenho]').forEach((el) => { el.innerHTML = DESENHOS[el.dataset.desenho] || ''; });
+
+  /* saudação de acordo com a hora, e uma frase criativa diferente a cada dia */
+  (function boasVindas() {
+    const h = new Date().getHours();
+    const oi = h < 5 ? 'Boa madrugada' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+    const FRASES = [
+      'Hoje é dia de transformar ideia em vídeo.',
+      'Um roteiro de cada vez, com uma pitada de magia.',
+      'Sua criatividade é o seu superpoder.',
+      'Cria, grava, edita e brilha.',
+      'Toda ideia boa começa pequenininha.',
+      'Arte é deixar o mundo do seu jeitinho.',
+      'Seu jeito de contar histórias é único.',
+      'Respira, cria e confia no processo.'
+    ];
+    const dia = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+    $('#saudacao').innerHTML = `${oi}, Wal <span class="estrelinha" aria-hidden="true">✦</span>`;
+    $('#frase').textContent = FRASES[dia % FRASES.length];
+  })();
 
   /* recado rápido no rodapé da tela */
   let recadoTempo;
@@ -1327,14 +1380,14 @@
     function pintaDetalhe() {
       estadoTransc.sujo = false;
       const t = todas.find((x) => String(x.id) === estadoTransc.atual);
-      if (!t) { detalhe.innerHTML = todas.length ? '' : `<div class="cartao"><p class="nota" style="line-height:1.6">Como funciona:<br>1. Cole o link de um vídeo e clique em "Salvar link".<br>2. Clique em "Transcrever no TokScript": ele abre com o seu vídeo.<br>3. Copie a transcrição, volte aqui, cole em "Roteiro" e anote as suas observações.<br>4. Clique em "Salvar".</p></div>`; return; }
+      if (!t) { detalhe.innerHTML = todas.length ? '' : `<div class="cartao"><p class="nota" style="line-height:1.6">Como funciona:<br>1. Cole o link de um vídeo e clique em "Salvar link".<br>2. Clique em "Transcrever": o TokScript abre aqui dentro, já com o seu vídeo.<br>3. Quando o texto aparecer, copie e clique em "Colar no roteiro".<br>4. Escreva as suas observações e clique em "Salvar".</p></div>`; return; }
       const info = lerLink(t.link);
       detalhe.innerHTML = `
         <div class="cartao transc-cartao">
           <div class="transc-topo">
             <input class="campo transc-titulo" data-campo="titulo" value="${esc(t.titulo || '')}" placeholder="Dê um nome (ex: gancho de unboxing)" aria-label="Nome do vídeo">
             <div class="acoes">
-              <a class="botao principal" href="${esc(linkTokscript(t.link))}" target="_blank" rel="noopener" title="Abre o TokScript já com este vídeo">${ic('transcricao')} Transcrever no TokScript</a>
+              <button type="button" class="botao principal" data-transcrever title="Abre o TokScript aqui dentro, já com este vídeo">${ic('transcricao')} Transcrever</button>
               <a class="botao" href="${esc(t.link)}" target="_blank" rel="noopener">${ic('externo')} Abrir vídeo</a>
             </div>
           </div>
@@ -1369,6 +1422,50 @@
         estado.textContent = 'Alterações não salvas';
         estado.classList.add('pendente');
       }));
+      /* TRANSCREVER: o TokScript abre numa janela aqui dentro, já com o vídeo.
+         Depois de copiar o texto lá, "Colar no roteiro" traz o texto para cá. */
+      $('[data-transcrever]', detalhe).addEventListener('click', () => {
+        const roteiro = $('[data-campo="roteiro"]', detalhe);
+        const d = janela({
+          titulo: 'Transcrever com o TokScript',
+          corpo: `<div class="tokscript-corpo">
+              <p class="nota">1. O TokScript já abre com o seu link. Se ele não começar sozinho, clique no botão ao lado do link ("Scan Video" ou "Download") e espere o texto aparecer.
+                2. Copie o texto lá dentro. 3. Clique em <b>Colar no roteiro</b>.</p>
+              <iframe src="${esc(linkTokscript(t.link))}" title="TokScript" allow="clipboard-write; clipboard-read"></iframe>
+              <details class="tokscript-manual"><summary>O botão de colar não funcionou?</summary>
+                <textarea class="campo" placeholder="Cole aqui com Ctrl+V (no celular: segure e escolha Colar)"></textarea></details>
+            </div>
+            <div class="janela-pe">
+              <a class="botao" href="${esc(linkTokscript(t.link))}" target="_blank" rel="noopener" style="margin-right:auto">${ic('externo')} Abrir numa aba</a>
+              <button type="button" class="botao" data-fecha>Fechar</button>
+              <button type="button" class="botao principal" data-colar>Colar no roteiro</button>
+            </div>`
+        });
+        d.classList.add('tokscript');
+        const manual = $('.tokscript-manual textarea', d);
+        const poeNoRoteiro = (texto) => {
+          texto = String(texto || '').trim();
+          if (!texto) return false;
+          roteiro.value = roteiro.value.trim() ? `${roteiro.value.trim()}\n\n${texto}` : texto;
+          roteiro.dispatchEvent(new Event('input'));
+          d.close();
+          recado('Roteiro colado. Não esquece de clicar em Salvar.');
+          roteiro.focus();
+          return true;
+        };
+        $('[data-colar]', d).addEventListener('click', async () => {
+          if (poeNoRoteiro(manual.value)) return;
+          try {
+            if (poeNoRoteiro(await navigator.clipboard.readText())) return;
+            recado('Não achei nenhum texto copiado. Copie a transcrição no TokScript e tente de novo.', true);
+          } catch (_) {
+            $('.tokscript-manual', d).open = true;
+            manual.focus();
+            recado('O navegador não deixou ler o que você copiou. Cole no campo que abriu embaixo e clique de novo em "Colar no roteiro".', true);
+          }
+        });
+      });
+
       $('[data-copiar]', detalhe).addEventListener('click', async (e) => {
         e.preventDefault();
         const texto = $('[data-campo="roteiro"]', detalhe).value;

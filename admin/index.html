@@ -18,7 +18,19 @@
   <!-- MENU LATERAL (no celular vira gaveta) -->
   <aside class="menu" id="menu" aria-label="Menu do painel">
     <div class="menu-topo">
-      <p class="menu-marca">Painel da Wal</p>
+      <!-- fotinha com orelhinhas de gata e brilhos -->
+      <div class="perfil">
+        <div class="avatar-magico">
+          <span class="orelha esquerda" aria-hidden="true"></span><span class="orelha direita" aria-hidden="true"></span>
+          <span class="aro" aria-hidden="true"></span>
+          <img src="wal.jpg" alt="Foto da Wal sorrindo" width="64" height="64">
+          <span class="brilhinho b1" aria-hidden="true"></span><span class="brilhinho b2" aria-hidden="true"></span><span class="brilhinho b3" aria-hidden="true"></span>
+        </div>
+        <div class="perfil-texto">
+          <p class="menu-marca">Wal Meireles</p>
+          <p class="menu-papel">criadora e artista <span data-icone="varinha"></span></p>
+        </div>
+      </div>
       <a class="menu-site" href="../" target="_blank" rel="noopener">ver meu portfólio <span data-icone="externo"></span></a>
     </div>
     <nav class="menu-nav">
@@ -31,6 +43,8 @@
       <a class="menu-item" href="#checklist" data-aba="checklist"><span data-icone="checklist"></span>Checklist</a>
       <a class="menu-item" href="#transcricoes" data-aba="transcricoes"><span data-icone="transcricao"></span>Transcrições</a>
     </nav>
+    <!-- gatinho sentado olhando os brilhos -->
+    <div class="gato-menu" aria-hidden="true"><span class="brilhinho b4"></span><span class="brilhinho b5"></span><span data-desenho="gatoSentado"></span></div>
     <div class="menu-rodape">
       <p class="menu-email" id="menu-email"></p>
       <button type="button" class="menu-sair" id="sair"><span data-icone="sair"></span>Sair</button>
@@ -44,6 +58,17 @@
       <button type="button" class="abre-menu" id="abre-menu" aria-label="Abrir menu" aria-controls="menu" aria-expanded="false"><span data-icone="menu"></span></button>
       <h1 id="titulo-aba">Portfólio</h1>
     </header>
+
+    <!-- faixa de boas-vindas com o gatinho espiando e a varinha (o texto vem do painel.js) -->
+    <div class="boas-vindas" id="boas-vindas">
+      <span class="gato-espia" aria-hidden="true" data-desenho="gatoEspia"></span>
+      <span class="varinha-grande" aria-hidden="true" data-desenho="varinha"></span>
+      <div class="boas-vindas-texto">
+        <p class="saudacao" id="saudacao">Oi, Wal</p>
+        <p class="frase" id="frase"></p>
+      </div>
+      <span class="brilhinho b6" aria-hidden="true"></span><span class="brilhinho b7" aria-hidden="true"></span><span class="brilhinho b8" aria-hidden="true"></span>
+    </div>
 
     <!-- avisos de tabela ou campo que faltou no banco -->
     <div class="avisos" id="avisos" hidden></div>
