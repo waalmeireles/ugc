@@ -81,7 +81,7 @@
 
   /* desenhos coloridos: gatinhos e varinha mágica */
   const ESTRELA = (x, y, r, cor) => `<path fill="${cor}" d="M${x} ${y - r}C${x + r * .12} ${y - r * .3} ${x + r * .3} ${y - r * .12} ${x + r} ${y}C${x + r * .3} ${y + r * .12} ${x + r * .12} ${y + r * .3} ${x} ${y + r}C${x - r * .12} ${y + r * .3} ${x - r * .3} ${y + r * .12} ${x - r} ${y}C${x - r * .3} ${y - r * .12} ${x - r * .12} ${y - r * .3} ${x} ${y - r}Z"/>`;
-  /* OS TRÊS GATINHOS DA WAL: Orfeu (preto), Sirius (cinza) e Mavee (branca com manchas bege).
+  /* OS TRÊS GATINHOS DA WAL: Orfeu (preto), Sirius (branco com manchas bege) e Mavee (cinza).
      Cada um tem as suas cores; os desenhos são os mesmos, só trocam as cores. */
   const GATOS = {
     orfeu:  { corpo: '#2b2623', linha: '', traco: '#fbf7ea', bigode: '#fbf7ea', dedos: '#5a524d', manchasCara: '', manchasCostas: '' },

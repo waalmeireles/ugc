@@ -50,12 +50,60 @@ input:focus{outline:2px solid var(--laranja);outline-offset:1px;border-color:tra
 .faixa[hidden]{display:none}
 .rodape{text-align:center;font-size:12px;color:var(--tinta-suave);padding:0 0 22px}
 .rodape a{color:inherit}
+/* Orfeu, Sirius e Mavee espiando por cima do quadrado */
+.cartao{position:relative}
+.gatos-espia{position:absolute;right:22px;top:-35px;display:flex;align-items:flex-end;line-height:0}
+.gatos-espia span{width:58px;margin-left:-8px}
+.gatos-espia span:first-child{margin-left:0}
+.gatos-espia svg{width:100%;height:auto;animation:espia 5s ease-in-out infinite;transform-origin:50% 100%}
+.gatos-espia span:nth-child(2) svg{animation-delay:-1.7s}
+.gatos-espia span:nth-child(3) svg{animation-delay:-3.4s}
+@keyframes espia{0%,70%,100%{transform:translateY(0)}78%{transform:translateY(5px)}86%{transform:translateY(0) rotate(-3deg)}}
+@media (max-width:420px){.gatos-espia{right:16px;top:-30px}.gatos-espia span{width:50px;margin-left:-7px}}
+@media (prefers-reduced-motion:reduce){.gatos-espia svg{animation:none}}
 </style>
 </head>
 <body>
 <div class="toldo" aria-hidden="true"></div>
 <main>
   <div class="cartao">
+    <span class="gatos-espia" aria-hidden="true"><span><svg viewBox="0 0 90 58">
+      <path fill="#2b2623" d="M17 46C13 30 15 18 21 6l12 12c8-3 16-3 24 0L69 6c6 12 8 24 4 40Z"></path>
+      
+      
+      <path fill="#f2b8a0" d="M23 13l7 7-6 2zM67 13l-7 7 6 2z"></path>
+      <circle cx="31" cy="37" r="4" fill="#f2b8a0" opacity=".55"></circle><circle cx="59" cy="37" r="4" fill="#f2b8a0" opacity=".55"></circle>
+      <path d="M30 30q4 3.5 8 0M52 30q4 3.5 8 0" stroke="#fbf7ea" stroke-width="2.2" fill="none" stroke-linecap="round"></path>
+      <path fill="#f2b8a0" d="M42.5 34h5l-2.5 3z"></path>
+      <path d="M45 37v2.2q-2.5 2.3-5 .3M45 39.2q2.5 2.3 5 .3" stroke="#fbf7ea" stroke-width="1.4" fill="none" stroke-linecap="round"></path>
+      <path d="M8 33l14 3M8 39l14 0M82 33l-14 3M82 39l-14 0" stroke="#fbf7ea" stroke-width="1.1" stroke-linecap="round" opacity=".55"></path>
+      <ellipse cx="27" cy="50" rx="9" ry="6" fill="#2b2623"></ellipse><ellipse cx="63" cy="50" rx="9" ry="6" fill="#2b2623"></ellipse>
+      <path d="M24 52v-3M28 52v-3M60 52v-3M64 52v-3" stroke="#5a524d" stroke-width="1.2" stroke-linecap="round"></path>
+    </svg></span><span><svg viewBox="0 0 90 58">
+      <path fill="#fdf9f1" d="M17 46C13 30 15 18 21 6l12 12c8-3 16-3 24 0L69 6c6 12 8 24 4 40Z"></path>
+      <path fill="#d9b38c" d="M21 6.5 33 18c-6 1.6-10.5 5-13.6 10.5C17.6 21 18 13 21 6.5Z"></path><ellipse cx="60" cy="25" rx="6.5" ry="4.5" fill="#d9b38c"></ellipse>
+      <path fill="none" stroke="#c9b39b" stroke-width="1.4" stroke-linejoin="round" d="M17 46C13 30 15 18 21 6l12 12c8-3 16-3 24 0L69 6c6 12 8 24 4 40Z"></path>
+      <path fill="#f2b8a0" d="M23 13l7 7-6 2zM67 13l-7 7 6 2z"></path>
+      <circle cx="31" cy="37" r="4" fill="#f2b8a0" opacity=".55"></circle><circle cx="59" cy="37" r="4" fill="#f2b8a0" opacity=".55"></circle>
+      <path d="M30 30q4 3.5 8 0M52 30q4 3.5 8 0" stroke="#4A3324" stroke-width="2.2" fill="none" stroke-linecap="round"></path>
+      <path fill="#f2b8a0" d="M42.5 34h5l-2.5 3z"></path>
+      <path d="M45 37v2.2q-2.5 2.3-5 .3M45 39.2q2.5 2.3 5 .3" stroke="#4A3324" stroke-width="1.4" fill="none" stroke-linecap="round"></path>
+      <path d="M8 33l14 3M8 39l14 0M82 33l-14 3M82 39l-14 0" stroke="#4A3324" stroke-width="1.1" stroke-linecap="round" opacity=".55"></path>
+      <ellipse cx="27" cy="50" rx="9" ry="6" fill="#fdf9f1" stroke="#c9b39b" stroke-width="1.4"></ellipse><ellipse cx="63" cy="50" rx="9" ry="6" fill="#fdf9f1" stroke="#c9b39b" stroke-width="1.4"></ellipse>
+      <path d="M24 52v-3M28 52v-3M60 52v-3M64 52v-3" stroke="#c9b39b" stroke-width="1.2" stroke-linecap="round"></path>
+    </svg></span><span><svg viewBox="0 0 90 58">
+      <path fill="#8f8a86" d="M17 46C13 30 15 18 21 6l12 12c8-3 16-3 24 0L69 6c6 12 8 24 4 40Z"></path>
+      <path d="M41 13.5l1.2 6M45 12.5v7M49 13.5l-1.2 6" stroke="#706a66" stroke-width="1.7" stroke-linecap="round"></path>
+      
+      <path fill="#f2b8a0" d="M23 13l7 7-6 2zM67 13l-7 7 6 2z"></path>
+      <circle cx="31" cy="37" r="4" fill="#f2b8a0" opacity=".55"></circle><circle cx="59" cy="37" r="4" fill="#f2b8a0" opacity=".55"></circle>
+      <path d="M30 30q4 3.5 8 0M52 30q4 3.5 8 0" stroke="#3b3431" stroke-width="2.2" fill="none" stroke-linecap="round"></path>
+      <path fill="#f2b8a0" d="M42.5 34h5l-2.5 3z"></path>
+      <path d="M45 37v2.2q-2.5 2.3-5 .3M45 39.2q2.5 2.3 5 .3" stroke="#3b3431" stroke-width="1.4" fill="none" stroke-linecap="round"></path>
+      <path d="M8 33l14 3M8 39l14 0M82 33l-14 3M82 39l-14 0" stroke="#3b3431" stroke-width="1.1" stroke-linecap="round" opacity=".55"></path>
+      <ellipse cx="27" cy="50" rx="9" ry="6" fill="#8f8a86"></ellipse><ellipse cx="63" cy="50" rx="9" ry="6" fill="#8f8a86"></ellipse>
+      <path d="M24 52v-3M28 52v-3M60 52v-3M64 52v-3" stroke="#6f6a66" stroke-width="1.2" stroke-linecap="round"></path>
+    </svg></span></span>
     <p class="marca">Painel da Wal</p>
 
     <!-- ENTRAR -->
