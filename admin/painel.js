@@ -81,26 +81,53 @@
 
   /* desenhos coloridos: gatinhos e varinha mágica */
   const ESTRELA = (x, y, r, cor) => `<path fill="${cor}" d="M${x} ${y - r}C${x + r * .12} ${y - r * .3} ${x + r * .3} ${y - r * .12} ${x + r} ${y}C${x + r * .3} ${y + r * .12} ${x + r * .12} ${y + r * .3} ${x} ${y + r}C${x - r * .12} ${y + r * .3} ${x - r * .3} ${y + r * .12} ${x - r} ${y}C${x - r * .3} ${y - r * .12} ${x - r * .12} ${y - r * .3} ${x} ${y - r}Z"/>`;
-  const DESENHOS = {
-    /* gatinho espiando por cima da faixa, com as patinhas na borda */
-    gatoEspia: `<svg viewBox="0 0 90 58">
-      <path fill="#6F4E37" d="M17 46C13 30 15 18 21 6l12 12c8-3 16-3 24 0L69 6c6 12 8 24 4 40Z"/>
+  /* OS TRÊS GATINHOS DA WAL: Orfeu (preto), Sirius (cinza) e Mavee (branca com manchas bege).
+     Cada um tem as suas cores; os desenhos são os mesmos, só trocam as cores. */
+  const GATOS = {
+    orfeu:  { corpo: '#2b2623', linha: '', traco: '#fbf7ea', bigode: '#fbf7ea', dedos: '#5a524d', manchasCara: '', manchasCostas: '' },
+    mavee:  { corpo: '#8f8a86', linha: '', traco: '#3b3431', bigode: '#3b3431', dedos: '#6f6a66',
+      manchasCara: '<path d="M41 13.5l1.2 6M45 12.5v7M49 13.5l-1.2 6" stroke="#706a66" stroke-width="1.7" stroke-linecap="round"/>',
+      manchasCostas: '<path d="M27 40q8 3 16 0M25 48q10 3.5 20 0" stroke="#77716d" stroke-width="2" fill="none" stroke-linecap="round"/>' },
+    sirius: { corpo: '#fdf9f1', linha: '#c9b39b', traco: '#4A3324', bigode: '#4A3324', dedos: '#c9b39b',
+      manchasCara: '<path fill="#d9b38c" d="M21 6.5 33 18c-6 1.6-10.5 5-13.6 10.5C17.6 21 18 13 21 6.5Z"/><ellipse cx="60" cy="25" rx="6.5" ry="4.5" fill="#d9b38c"/>',
+      manchasCostas: '<path fill="#d9b38c" d="M22 15 29 24c-4 1.5-6.5 4-8 7.5L19 15Z"/><ellipse cx="40" cy="52" rx="9" ry="7.5" fill="#d9b38c"/>' }
+  };
+  /* gatinho espiando por cima da faixa, com as patinhas na borda */
+  const gatoEspia = (g) => {
+    const c = GATOS[g];
+    const cabeca = 'M17 46C13 30 15 18 21 6l12 12c8-3 16-3 24 0L69 6c6 12 8 24 4 40Z';
+    const contorno = c.linha ? `stroke="${c.linha}" stroke-width="1.4"` : '';
+    return `<svg viewBox="0 0 90 58">
+      <path fill="${c.corpo}" d="${cabeca}"/>
+      ${c.manchasCara}
+      ${c.linha ? `<path fill="none" ${contorno} stroke-linejoin="round" d="${cabeca}"/>` : ''}
       <path fill="#f2b8a0" d="M23 13l7 7-6 2zM67 13l-7 7 6 2z"/>
       <circle cx="31" cy="37" r="4" fill="#f2b8a0" opacity=".55"/><circle cx="59" cy="37" r="4" fill="#f2b8a0" opacity=".55"/>
-      <path d="M30 30q4 3.5 8 0M52 30q4 3.5 8 0" stroke="#fbf7ea" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M30 30q4 3.5 8 0M52 30q4 3.5 8 0" stroke="${c.traco}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
       <path fill="#f2b8a0" d="M42.5 34h5l-2.5 3z"/>
-      <path d="M45 37v2.2q-2.5 2.3-5 .3M45 39.2q2.5 2.3 5 .3" stroke="#fbf7ea" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-      <path d="M8 33l14 3M8 39l14 0M82 33l-14 3M82 39l-14 0" stroke="#4A3324" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>
-      <ellipse cx="27" cy="50" rx="9" ry="6" fill="#6F4E37"/><ellipse cx="63" cy="50" rx="9" ry="6" fill="#6F4E37"/>
-      <path d="M24 52v-3M28 52v-3M60 52v-3M64 52v-3" stroke="#4A3324" stroke-width="1.2" stroke-linecap="round"/>
-    </svg>`,
-    /* gatinho sentado de costas, com o rabinho enrolado, olhando os brilhos */
-    gatoSentado: `<svg viewBox="0 0 70 74">
-      <path d="M50 66c14-1 17-15 9-22" stroke="#6F4E37" stroke-width="6" fill="none" stroke-linecap="round"/>
-      <path fill="#6F4E37" d="M14 70c-5-15-2-29 8-36l-3-19 10 9c4-1.5 8-1.5 12 0l10-9-3 19c10 7 13 21 8 36Z"/>
+      <path d="M45 37v2.2q-2.5 2.3-5 .3M45 39.2q2.5 2.3 5 .3" stroke="${c.traco}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <path d="M8 33l14 3M8 39l14 0M82 33l-14 3M82 39l-14 0" stroke="${c.bigode}" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>
+      <ellipse cx="27" cy="50" rx="9" ry="6" fill="${c.corpo}" ${contorno}/><ellipse cx="63" cy="50" rx="9" ry="6" fill="${c.corpo}" ${contorno}/>
+      <path d="M24 52v-3M28 52v-3M60 52v-3M64 52v-3" stroke="${c.dedos}" stroke-width="1.2" stroke-linecap="round"/>
+    </svg>`;
+  };
+  /* gatinho sentado de costas, com o rabinho enrolado, olhando os brilhos */
+  const gatoSentado = (g) => {
+    const c = GATOS[g];
+    const corpo = 'M14 70c-5-15-2-29 8-36l-3-19 10 9c4-1.5 8-1.5 12 0l10-9-3 19c10 7 13 21 8 36Z';
+    return `<svg viewBox="0 0 70 74">
+      ${c.linha ? `<path d="M50 66c14-1 17-15 9-22" stroke="${c.linha}" stroke-width="8.4" fill="none" stroke-linecap="round"/>` : ''}
+      <path d="M50 66c14-1 17-15 9-22" stroke="${c.corpo}" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path fill="${c.corpo}" d="${corpo}"/>
+      ${c.manchasCostas}
+      ${c.linha ? `<path fill="none" stroke="${c.linha}" stroke-width="1.4" stroke-linejoin="round" d="${corpo}"/>` : ''}
       <path fill="#f2b8a0" d="M22 21l5 5-4 1.5zM48 21l-5 5 4 1.5z"/>
-      <ellipse cx="35" cy="72" rx="24" ry="2.5" fill="#4A3324" opacity=".12"/>
-    </svg>`,
+      <ellipse cx="35" cy="72" rx="24" ry="2.5" fill="#000" opacity=".15"/>
+    </svg>`;
+  };
+  const DESENHOS = {
+    espiaOrfeu: gatoEspia('orfeu'), espiaSirius: gatoEspia('sirius'), espiaMavee: gatoEspia('mavee'),
+    sentadoOrfeu: gatoSentado('orfeu'), sentadoSirius: gatoSentado('sirius'), sentadoMavee: gatoSentado('mavee'),
     /* varinha mágica com estrela e brilhos */
     varinha: `<svg viewBox="0 0 64 64">
       <path d="M10 56 38 28" stroke="#4A3324" stroke-width="5" stroke-linecap="round"/>

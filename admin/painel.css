@@ -684,3 +684,25 @@ body{background:var(--marrom)}
 .geral .progresso{background:rgba(251,247,234,.2)}
 .chips button[aria-pressed="true"]{background:var(--laranja);color:var(--creme-claro)}
 .revisar label.nota{color:rgba(251,247,234,.85)}
+
+/* =========================================================
+   ORFEU, SIRIUS E MAVEE
+   os três espiando por cima da faixa de boas-vindas (cada um mexe numa hora)
+   e os três sentadinhos no pé do menu, com o nome embaixo
+   ========================================================= */
+.gatos-espia{position:absolute;right:84px;top:-31px;display:flex;align-items:flex-end;line-height:0}
+.gatos-espia .gato-espia{position:static;width:60px;margin-left:-8px}
+.gatos-espia .gato-espia:first-child{margin-left:0}
+.gatos-espia .gato-espia:nth-child(2) svg{animation-delay:-1.7s}
+.gatos-espia .gato-espia:nth-child(3) svg{animation-delay:-3.4s}
+@media (max-width:900px){.gatos-espia{right:66px;top:-27px}.gatos-espia .gato-espia{width:52px}}
+@media (max-width:700px){.gatos-espia{right:52px;top:-23px}.gatos-espia .gato-espia{width:44px;margin-left:-7px}}
+
+.gato-menu{height:auto;align-items:flex-end;gap:2px;margin:8px 0 4px}
+.gatinho{display:flex;flex-direction:column;align-items:center;gap:3px}
+.gatinho > span[data-desenho]{display:block;width:46px;filter:drop-shadow(0 0 1px rgba(251,247,234,.9)) drop-shadow(0 0 1px rgba(251,247,234,.6))}
+.gatinho:nth-child(4) > span[data-desenho]{width:50px} /* o do meio um tiquinho maior */
+.gatinho svg{display:block;width:100%;height:auto}
+.gatinho small{font-size:10px;font-weight:500;letter-spacing:.05em;color:rgba(251,247,234,.8)}
+.gato-menu .b4{top:4px;left:calc(50% - 70px)}
+.gato-menu .b5{top:-4px;left:calc(50% + 62px)}
