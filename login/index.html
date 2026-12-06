@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Entrar | Painel da Wal</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
@@ -74,6 +75,8 @@ input:focus{outline:2px solid var(--laranja);outline-offset:1px;border-color:tra
     <form id="form-nova" novalidate hidden>
       <h1>Criar senha nova</h1>
       <p class="faixa erro" id="faixa-erro-nova" role="alert" hidden></p>
+      <!-- campo escondido: ajuda o navegador a guardar a senha nova junto com o seu e-mail -->
+      <input type="email" id="email-nova" autocomplete="username" hidden>
       <label for="nova">Senha nova (mínimo de 6 letras ou números)</label>
       <input id="nova" type="password" autocomplete="new-password" minlength="6" required>
       <label for="nova2">Repita a senha nova</label>
@@ -117,7 +120,10 @@ input:focus{outline:2px solid var(--laranja);outline-offset:1px;border-color:tra
   /* Veio pelo link de "esqueci minha senha"? Então mostra o formulário de senha nova
      em vez de mandar direto para o painel. */
   const veioRecuperar = /type=recovery/.test(location.hash) || /[?&]recuperar=1/.test(location.search);
-  const abreSenhaNova = () => { $('form-entrar').hidden = true; $('form-nova').hidden = false; $('nova').focus(); };
+  const abreSenhaNova = async () => {
+    $('form-entrar').hidden = true; $('form-nova').hidden = false; $('nova').focus();
+    try { const { data } = await banco.auth.getUser(); if (data && data.user) $('email-nova').value = data.user.email || ''; } catch (_) {}
+  };
 
   banco.auth.onAuthStateChange((evento) => { if (evento === 'PASSWORD_RECOVERY') abreSenhaNova(); });
 

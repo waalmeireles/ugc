@@ -15,6 +15,7 @@
 create or replace function public.eh_dona()
 returns boolean
 language sql
+set search_path = ''
 stable
 as $$
   select coalesce(auth.jwt() ->> 'email', '') = 'waalmeireles@gmail.com'
@@ -167,17 +168,17 @@ drop policy if exists "site registra visita" on public.visitas;
 
 -- 8a. Você, logada, lê e escreve tudo, em todas as tabelas.
 create policy "dona faz tudo" on public.videos
-  for all to authenticated using (public.eh_dona()) with check (public.eh_dona());
+  for all to authenticated using ((select public.eh_dona())) with check ((select public.eh_dona()));
 create policy "dona faz tudo" on public.marcas
-  for all to authenticated using (public.eh_dona()) with check (public.eh_dona());
+  for all to authenticated using ((select public.eh_dona())) with check ((select public.eh_dona()));
 create policy "dona faz tudo" on public.calendario
-  for all to authenticated using (public.eh_dona()) with check (public.eh_dona());
+  for all to authenticated using ((select public.eh_dona())) with check ((select public.eh_dona()));
 create policy "dona faz tudo" on public.campanhas
-  for all to authenticated using (public.eh_dona()) with check (public.eh_dona());
+  for all to authenticated using ((select public.eh_dona())) with check ((select public.eh_dona()));
 create policy "dona faz tudo" on public.marcados
-  for all to authenticated using (public.eh_dona()) with check (public.eh_dona());
+  for all to authenticated using ((select public.eh_dona())) with check ((select public.eh_dona()));
 create policy "dona faz tudo" on public.visitas
-  for all to authenticated using (public.eh_dona()) with check (public.eh_dona());
+  for all to authenticated using ((select public.eh_dona())) with check ((select public.eh_dona()));
 
 -- 8b. EXCEÇÃO 1: o formulário do site pode CRIAR uma marca, e só como
 -- lead vindo do site. Não pode ler, mudar nem apagar nada.

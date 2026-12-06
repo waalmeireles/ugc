@@ -120,15 +120,23 @@
     el.hidden = false;
   }
 
+  /* O Supabase entrega no máximo 1000 linhas por vez, então a leitura vai buscando
+     de 1000 em 1000 até trazer tudo. */
   async function ler(tabela, montaConsulta) {
+    const PAGINA = 1000;
     try {
-      const base = banco.from(tabela);
-      const consulta = montaConsulta ? montaConsulta(base) : base.select('*');
-      const { data, error } = await consulta;
-      if (error) throw error;
+      let todas = [];
+      for (let de = 0; ; de += PAGINA) {
+        let consulta = banco.from(tabela).select('*');
+        if (montaConsulta) consulta = montaConsulta(consulta);
+        const { data, error } = await consulta.range(de, de + PAGINA - 1);
+        if (error) throw error;
+        todas = todas.concat(data || []);
+        if (!data || data.length < PAGINA) break;
+      }
       faltas.delete(tabela);
       mostraAvisos();
-      return data || [];
+      return todas;
     } catch (erro) {
       const e = explicaErro(tabela, erro);
       if (e.sessao) { location.replace(LOGIN); return null; }
@@ -161,7 +169,7 @@
 
   async function carregaVisitas() {
     const inicio = new Date(); inicio.setHours(0, 0, 0, 0); inicio.setDate(inicio.getDate() - 13);
-    dados.visitas = await ler('visitas', (q) => q.select('*').gte('data', inicio.toISOString()).limit(20000));
+    dados.visitas = await ler('visitas', (q) => q.gte('data', inicio.toISOString()).order('data'));
   }
   async function carregaMarcados() {
     const linhas = await ler('marcados');
