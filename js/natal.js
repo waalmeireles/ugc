@@ -12,6 +12,7 @@
      data-fonte     fonte da frase "Feliz Natal"
      data-cores     cores do site trocadas pelas de Natal (ex: --rosa:#c0392b;--verde:#1f5c3d)
      data-logo      seletor do nome no topo, que ganha um gorro de Papai Noel
+     data-gorro     (opcional) posição e tamanho do gorro, ex: left:-20px;top:-30px;width:80px
      data-presentes seletor das seções que ganham uma caixinha de presente num cantinho
    ===================================================================== */
 (function () {
@@ -275,6 +276,7 @@
       if (getComputedStyle(logo).position === 'static') logo.style.position = 'relative';
       var g = document.createElement('span');
       g.className = 'natal-gorro';
+      if (d.gorro) g.style.cssText = d.gorro; /* posição e tamanho próprios do gorro (opcional) */
       g.setAttribute('aria-hidden', 'true');
       g.innerHTML = gorro();
       logo.appendChild(g);
