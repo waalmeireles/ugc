@@ -227,6 +227,8 @@ section{scroll-margin-top:calc(var(--topo) + 8px)}
 .numeros-capa strong{display:block;font-size:clamp(1.9rem,4vw,2.6rem);color:var(--verde);line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
 .numeros-capa span{font-size:.86rem;color:var(--tinta-suave);display:block;margin-top:.35em;line-height:1.3}
 .capa-foto{position:relative;max-width:420px;justify-self:center;width:100%}
+/* no computador a foto sobe e começa na altura do "UGC Creator em Brasília", junto com o nome */
+@media (min-width:901px){.capa-foto{align-self:start;margin-top:10px}}
 .moldura-arco{
   padding:12px;border:1.5px solid var(--rosa);border-radius:999px 999px 26px 26px;
   background:var(--creme-claro);box-shadow:var(--sombra);
@@ -756,8 +758,35 @@ a.trabalho:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
 .cabeca-videos-canvas.primeira{margin-top:0}
 .cabeca-perfis{margin-top:clamp(64px,9vw,104px)}
 .cabeca-videos-canvas h3{font-size:clamp(1.8rem,3.6vw,2.4rem);color:var(--verde)}
-.videos-canvas{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:22px}
-.videos-canvas > li{flex:0 1 250px;min-width:220px}
+/* vídeos em destaque: 3 aparecem, o resto passa para o lado (igual aos nichos).
+   O espaço em cima é para a coroa do mais visto caber. */
+.carrossel-canvas{max-width:880px;margin:0 auto}
+.videos-canvas{
+  list-style:none;margin:0;display:flex;align-items:flex-start;gap:22px;padding:44px 4px 18px;overflow-y:hidden;
+  overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;
+  scrollbar-width:thin;scrollbar-color:var(--dourado) transparent;
+}
+.videos-canvas > li{flex:0 0 calc((100% - 44px) / 3);min-width:0;scroll-snap-align:start;position:relative}
+/* coroa dourada brilhando em cima do vídeo mais visto */
+.coroa-topo{
+  position:absolute;top:-40px;left:50%;z-index:4;width:66px;height:52px;translate:-50% 0;
+  color:var(--dourado);pointer-events:none;filter:drop-shadow(0 0 6px rgba(201,162,74,.75));
+}
+.coroa-topo svg{width:100%;height:100%;display:block}
+.coroa-topo .faisca{position:absolute;color:var(--dourado);font-size:1rem;line-height:1}
+.coroa-topo .f1{left:-14px;top:4px}
+.coroa-topo .f2{right:-14px;top:0;font-size:.65rem}
+.coroa-topo .f3{right:-4px;top:-10px;font-size:.55rem}
+@media (prefers-reduced-motion:no-preference){
+  .coroa-topo{animation:coroa-brilha 2.6s ease-in-out infinite}
+  .coroa-topo .faisca{animation:brilha 1.8s ease-in-out infinite}
+  .coroa-topo .f2{animation-delay:-.6s}
+  .coroa-topo .f3{animation-delay:-1.2s}
+}
+@keyframes coroa-brilha{
+  0%,100%{filter:drop-shadow(0 0 4px rgba(201,162,74,.55));transform:rotate(-4deg)}
+  50%{filter:drop-shadow(0 0 12px rgba(232,196,104,1));transform:rotate(4deg) translateY(-2px)}
+}
 /* coroa no vídeo mais visto */
 .coroa-destaque{
   position:absolute;top:12px;left:12px;z-index:3;display:inline-flex;align-items:center;gap:6px;
@@ -769,16 +798,11 @@ a.trabalho:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
 .mais-visto{border-color:var(--dourado);box-shadow:0 0 0 2px var(--dourado),var(--sombra)}
 .mais-visto .video-canvas-views{color:var(--dourado-texto)}
 a.tocar-video{display:block}
-/* no computador os vídeos em destaque ficam em grade; no celular viram carrossel igual ao dos nichos */
-.carrossel-canvas .seta-carrossel{display:none}
+/* tablet: 2 por vez; celular: um e um pedacinho do próximo, igual aos nichos */
+@media (max-width:860px){.videos-canvas > li{flex-basis:calc((100% - 22px) / 2)}}
 @media (max-width:600px){
-  .carrossel-canvas .seta-carrossel{display:grid}
-  .videos-canvas{
-    flex-wrap:nowrap;justify-content:flex-start;align-items:flex-start;gap:18px;padding:6px 4px 18px;
-    overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;
-    scrollbar-width:thin;scrollbar-color:var(--dourado) transparent;
-  }
-  .videos-canvas > li{flex:0 0 72%;min-width:0;scroll-snap-align:start}
+  .videos-canvas{gap:18px}
+  .videos-canvas > li{flex-basis:72%}
 }
 /* =========================================================
    4a. GALERIA DE FOTOS: colunas desencontradas, fotos levemente giradas
@@ -961,30 +985,34 @@ a.tocar-video{display:block}
 .canto-3{bottom:20%;left:0;translate:-58% 0;--giro:4deg}
 .canto-4{bottom:8%;right:0;translate:58% 0;--giro:-4deg}
 @media (prefers-reduced-motion:no-preference){
-  .flutuante{animation:balanca 3.6s ease-in-out infinite}
+  .flutuante{animation:balanca-contato 3.6s ease-in-out infinite}
   .canto-2{animation-delay:-.9s}
   .canto-3{animation-delay:-1.8s}
   .canto-4{animation-delay:-2.7s}
 }
-@keyframes balanca{
+@keyframes balanca-contato{
   0%,100%{transform:rotate(var(--giro)) translateY(0)}
   50%{transform:rotate(calc(var(--giro) * -1)) translateY(-5px)}
 }
 .contato-cidade{text-align:center;margin:18px 0 0;font-size:.9rem;color:var(--tinta-suave)}
 /* formulário de recado (vai para a base de marcas do painel) */
-.form-contato{margin:8px 0 0;padding:20px;background:var(--creme-claro);border:1px solid rgba(210,105,30,.5);border-radius:var(--raio);box-shadow:var(--sombra);text-align:left}
-.form-titulo{margin:0 0 12px;font-weight:600;color:var(--verde)}
-.form-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
-.form-grade label{display:flex;flex-direction:column;min-width:0;gap:4px;font-size:.82rem;font-weight:500;color:var(--tinta-suave)}
+.form-contato{margin:4px 0 0;padding:16px 18px 12px;max-width:440px;width:100%;background:var(--creme-claro);border:1px solid rgba(210,105,30,.5);border-radius:var(--raio);box-shadow:var(--sombra);text-align:left}
+.form-titulo{margin:0 0 10px;font-weight:600;font-size:.92rem;color:var(--verde)}
+.form-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
+.form-grade label{display:flex;flex-direction:column;min-width:0;gap:3px;font-size:.76rem;font-weight:500;color:var(--tinta-suave)}
 .form-grade label.inteiro{grid-column:1/-1}
 .form-grade input,.form-grade textarea{
-  font:inherit;font-size:.95rem;color:var(--tinta);padding:.6em .8em;border-radius:12px;border:1px solid rgba(111,78,55,.3);background:#fff;min-width:0;
+  font:inherit;font-size:.88rem;color:var(--tinta);padding:.45em .7em;border-radius:10px;border:1px solid rgba(111,78,55,.3);background:#fff;min-width:0;
 }
-.form-grade textarea{resize:vertical;min-height:84px}
+.form-grade textarea{resize:vertical;min-height:58px}
 .form-grade input:focus,.form-grade textarea:focus{outline:2px solid var(--rosa);outline-offset:1px;border-color:transparent}
-.form-contato .botao{margin-top:14px;width:100%}
+.form-contato .botao{margin-top:12px;width:100%;padding:.65em 1.2em;font-size:.92rem}
 .form-contato .botao:disabled{opacity:.6;cursor:wait}
-.form-aviso{margin:10px 0 0;font-size:.88rem;min-height:1.2em}
+.form-aviso{margin:6px 0 0;font-size:.82rem;min-height:1.2em}
+.form-contato{justify-self:start}
+/* no celular as letras dos campos ficam com 16px: abaixo disso o iPhone dá zoom ao tocar no campo */
+@media (max-width:860px){.form-contato{justify-self:center}}
+@media (max-width:600px){.form-grade input,.form-grade textarea{font-size:16px}}
 .form-aviso.ok{color:#2f6b3a}
 .form-aviso.erro{color:#a8271f}
 .pote-de-mel{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
@@ -1251,6 +1279,77 @@ a.tocar-video{display:block}
   .pasta-frente .perfil-ver{font-size:.66rem;padding-top:2px}
   #titulo-encerradas{margin-top:34px}
 }
+
+/* =========================================================
+   CORES ALTERNADAS: bege, laranja e marrom, uma depois da outra
+   capa bege · recebidos laranja · sobre bege · nichos marrom · fotos laranja ·
+   UGC Canvas bege · serviços marrom · depoimentos laranja · contato bege · rodapé marrom
+   Cada parte colorida começa com a borda recortada em ondinhas, igual ao toldo da capa.
+   ========================================================= */
+:root{
+  --laranja-fundo:#B5541B;  /* terracota: escuro o bastante para o texto creme ler bem */
+  --marrom-fundo:#6F4E37;
+  --dourado-claro:#F3D27A;
+}
+.fundo-laranja,.fundo-marrom{
+  --cor-fundo:var(--laranja-fundo);
+  position:relative;margin-top:26px;color:var(--creme);
+  background:
+    radial-gradient(rgba(251,247,234,.07) 1.2px,transparent 1.6px) 0 0/22px 22px,
+    radial-gradient(120% 70% at 12% 0%,rgba(251,247,234,.10),transparent 60%),
+    var(--cor-fundo);
+}
+.fundo-marrom{--cor-fundo:var(--marrom-fundo)}
+/* bordinha recortada em ondinhas no alto */
+.fundo-laranja::before,.fundo-marrom::before{
+  content:"";position:absolute;left:0;right:0;top:-24px;height:24px;pointer-events:none;
+  background:radial-gradient(circle at 20px 24px,var(--cor-fundo) 19.5px,transparent 20.5px) 0 0/40px 24px repeat-x;
+}
+/* textos das partes coloridas */
+.fundo-laranja .script,.fundo-marrom .script{color:var(--dourado-claro)}
+.fundo-laranja .cabeca h2,.fundo-marrom .cabeca h2{color:var(--creme-claro)}
+.fundo-laranja .cabeca .intro,.fundo-marrom .cabeca .intro{color:rgba(251,247,234,.9)}
+.fundo-laranja .ornamento{color:var(--dourado-claro)}
+.fundo-laranja .ornamento::before,.fundo-laranja .ornamento::after{background:linear-gradient(90deg,transparent,var(--dourado-claro))}
+.fundo-laranja :focus-visible,.fundo-marrom :focus-visible{outline-color:var(--creme-claro)}
+
+/* recebidos (laranja) */
+.recebidos.fundo-laranja{padding:clamp(56px,8vw,96px) 0}
+.fundo-laranja .recebidos-frase{color:var(--creme-claro)}
+.fundo-laranja .recebidos-frase em{color:var(--dourado-claro)}
+
+/* nichos (marrom) */
+.fundo-marrom .filtro{border-color:var(--creme-claro);color:var(--tinta)}
+.fundo-marrom .filtro:hover{background:var(--rosa-claro)}
+.fundo-marrom .filtro[aria-pressed="true"]{background:var(--rosa);border-color:var(--rosa);color:var(--creme-claro)}
+.fundo-marrom .filtro-atalho{background:transparent;color:var(--dourado-claro);border-color:var(--dourado-claro)}
+.fundo-marrom .filtro-atalho:hover{background:var(--dourado-claro);color:var(--verde-escuro)}
+.fundo-marrom .titulo-nicho small{background:var(--rosa);color:var(--creme-claro)}
+.fundo-marrom .titulo-nicho-selo{box-shadow:5px 5px 0 var(--rosa)}
+.fundo-marrom .titulo-nicho::after{background:linear-gradient(90deg,var(--dourado-claro),transparent)}
+.fundo-marrom .trabalho{border-color:rgba(243,210,122,.6);color:var(--tinta)}
+.fundo-marrom .videos-aviso{color:var(--creme)}
+
+/* fotos (laranja) */
+.fundo-laranja .foto-galeria{border-color:rgba(251,247,234,.8);box-shadow:0 18px 40px -22px rgba(40,20,8,.7)}
+.fundo-laranja .varal-dica{color:var(--creme-claro)}
+.fundo-laranja .varal-foto button{border-color:rgba(251,247,234,.8)}
+
+/* serviços (marrom): os cartões continuam creme, presos no mural */
+.fundo-marrom .servico{border-color:var(--dourado-claro);box-shadow:0 18px 40px -22px rgba(20,10,4,.8)}
+
+/* depoimentos (laranja): troca o marrom de antes pelo terracota */
+.secao-depoimentos.fundo-laranja{margin-top:26px}
+.fundo-laranja .depoimento figcaption strong + span{color:var(--tinta-suave)}
+@media (max-width:600px){
+  .fundo-laranja .depoimento figcaption strong + span{color:var(--rosa-claro)}
+  .fundo-laranja .depoimento .lido{color:var(--dourado-claro)}
+}
+
+/* UGC Canvas fica bege liso (sai o degradê pêssego), para alternar com as partes coloridas */
+.ugc-canvas{background:none}
+/* duas partes coloridas seguidas: a ondinha encosta direto na cor de cima, sem faixa bege no meio */
+.fundo-marrom + .fundo-laranja,.fundo-laranja + .fundo-marrom,.fundo-marrom + .secao-depoimentos.fundo-laranja{margin-top:0}
 </style>
 </head>
 <body>
@@ -1340,7 +1439,7 @@ a.tocar-video{display:block}
   </section>
 
   <!-- RECEBIDOS: fotos com as caixas das marcas (pasta "recebidos"), logo depois da faixa de logos -->
-  <section class="recebidos" aria-label="Recebidos das marcas">
+  <section class="recebidos fundo-laranja" aria-label="Recebidos das marcas">
     <div class="conteiner recebidos-grade">
       <div class="recebidos-texto revelar">
         <span class="script">recebidos com carinho</span>
@@ -1429,7 +1528,7 @@ a.tocar-video{display:block}
   <!-- =========================================================
        4. TRABALHOS POR NICHO
        ========================================================= -->
-  <section class="secao" id="trabalhos" aria-labelledby="titulo-trabalhos">
+  <section class="secao fundo-marrom" id="trabalhos" aria-labelledby="titulo-trabalhos">
     <div class="conteiner">
       <header class="cabeca revelar">
         <span class="script">na vitrine</span>
@@ -1447,7 +1546,7 @@ a.tocar-video{display:block}
   <!-- =========================================================
        4a. GALERIA DE FOTOS (lista FOTOS lá embaixo)
        ========================================================= -->
-  <section class="secao" id="galeria" aria-labelledby="titulo-galeria">
+  <section class="secao fundo-laranja" id="galeria" aria-labelledby="titulo-galeria">
     <div class="conteiner">
       <header class="cabeca revelar">
         <span class="script">em fotos</span>
@@ -1465,8 +1564,6 @@ a.tocar-video{display:block}
     </dialog>
   </section>
 
-  <!-- linha com estrela dividindo as Fotos do UGC Canvas -->
-  <div class="conteiner divisor-secao" aria-hidden="true"><div class="ornamento ornamento-capa">✦</div></div>
 
   <!-- =========================================================
        4b. UGC CANVAS: perfis (lista PERFIS_CANVAS lá embaixo)
@@ -1559,7 +1656,7 @@ a.tocar-video{display:block}
   <!-- =========================================================
        5. COMO EU TE AJUDO
        ========================================================= -->
-  <section class="secao" id="servicos" aria-labelledby="titulo-servicos">
+  <section class="secao fundo-marrom" id="servicos" aria-labelledby="titulo-servicos">
     <div class="conteiner">
       <header class="cabeca revelar">
         <span class="script">do roteiro à entrega</span>
@@ -1573,7 +1670,7 @@ a.tocar-video{display:block}
   <!-- =========================================================
        6. DEPOIMENTOS
        ========================================================= -->
-  <section class="secao secao-depoimentos escuro" id="depoimentos" aria-labelledby="titulo-depoimentos">
+  <section class="secao secao-depoimentos escuro fundo-laranja" id="depoimentos" aria-labelledby="titulo-depoimentos">
     <div class="conteiner">
       <header class="cabeca revelar">
         <span class="script">quem já provou, aprovou</span>
@@ -1604,7 +1701,7 @@ a.tocar-video{display:block}
             <label>Instagram da marca<input name="instagram" maxlength="120" placeholder="@suamarca"></label>
             <label>E-mail<input name="email" type="email" maxlength="160" autocomplete="email"></label>
             <label>WhatsApp<input name="telefone" type="tel" maxlength="40" autocomplete="tel" placeholder="(00) 00000-0000"></label>
-            <label class="inteiro">Mensagem<textarea name="mensagem" rows="3" maxlength="1500" placeholder="Conta um pouco do produto e do que você precisa"></textarea></label>
+            <label class="inteiro">Mensagem<textarea name="mensagem" rows="2" maxlength="1500" placeholder="Conta um pouco do produto e do que você precisa"></textarea></label>
             <!-- campo escondido contra robôs: gente de verdade nunca preenche -->
             <input class="pote-de-mel" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
           </div>
@@ -1868,14 +1965,14 @@ const PERFIS_CANVAS = [
    cartão abre o post no Instagram ao tocar no play.
    O site põe sozinho em ordem, do mais visto para o menos visto, e o primeiro ganha uma coroa.
    Só entram vídeos com 100 mil views ou mais.
-   Views conferidas em 19/10/2026 (TikTok); as do Instagram são as que você passou (as 5 novas em 29/11/2026). */
+   Views conferidas em 19/10/2026 (TikTok); as do Instagram são as que você passou (as 5 novas em 29/11/2026; 2,1 mi e 1,2 mi atualizados em 06/12/2026). */
 const VIDEOS_CANVAS = [
-  { video: '', capa: 'videos-canvas/DfU9zmpOykn.jpg', views: 1900000, perfil: '@wal.sentiments', rede: 'Instagram', link: 'https://www.instagram.com/p/DfU9zmpOykn/' },
+  { video: '', capa: 'videos-canvas/DfU9zmpOykn.jpg', views: 2100000, perfil: '@wal.sentiments', rede: 'Instagram', link: 'https://www.instagram.com/p/DfU9zmpOykn/' },
   { video: '', capa: 'videos-canvas/DfvPoaIuQfT.jpg', views: 480000,  perfil: '@wal.sentiments', rede: 'Instagram', link: 'https://www.instagram.com/p/DfvPoaIuQfT/' },
   { video: '', capa: 'videos-canvas/Df2YbI4Avwp.jpg', views: 302000,  perfil: '@wal.sentiments', rede: 'Instagram', link: 'https://www.instagram.com/reel/Df2YbI4Avwp/' },
   { video: '', capa: 'videos-canvas/DgLrW-gOWn_.jpg', views: 269000,  perfil: '@wal.sentiments', rede: 'Instagram', link: 'https://www.instagram.com/reel/DgLrW-gOWn_/' },
   { video: '', capa: 'videos-canvas/DgNS-ZZBbyC.jpg', views: 110000,  perfil: '@wal.achados',    rede: 'Instagram', link: 'https://www.instagram.com/p/DgNS-ZZBbyC/' },
-  { video: 'videos-canvas/DcTdIqgIWLi.mp4',                capa: 'videos-canvas/DcTdIqgIWLi.jpg',                views: 1100000, perfil: '@wal.achados',        rede: 'Instagram' },
+  { video: 'videos-canvas/DcTdIqgIWLi.mp4',                capa: 'videos-canvas/DcTdIqgIWLi.jpg',                views: 1200000, perfil: '@wal.achados',        rede: 'Instagram' },
   { video: 'videos-canvas/tiktok-7618574401759448341.mp4', capa: 'videos-canvas/tiktok-7618574401759448341.jpg', views: 982800,  perfil: '@estudandocomwal',    rede: 'TikTok' },
   { video: 'videos-canvas/DZLhwyOoJT4.mp4',                capa: 'videos-canvas/DZLhwyOoJT4.jpg',                views: 935000,  perfil: '@estudandocomwal',    rede: 'Instagram' },
   { video: 'videos-canvas/DdZFyd6IjBX.mp4',                capa: 'videos-canvas/DdZFyd6IjBX.jpg',                views: 832000,  perfil: '@wal.achados',        rede: 'Instagram' },
@@ -2265,6 +2362,8 @@ const DEPOIMENTOS = [
   const videosCanvas = [...VIDEOS_CANVAS].sort((a, b) => b.views - a.views);
   const iconePlay = '<span class="icone-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>';
   const coroa = `<span class="coroa-destaque"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l-1.6-9.5-4.9 4.2L12 5.5l-2.5 7.2-4.9-4.2z" fill="currentColor"/><rect x="3" y="19.3" width="18" height="2.2" rx="1" fill="currentColor"/></svg>mais visto</span>`;
+  /* coroa grande e brilhando em cima do cartão do mais visto */
+  const coroaTopo = `<span class="coroa-topo" aria-hidden="true"><svg viewBox="0 0 24 19"><path d="M2 15.5h20L20.4 4.8l-5 4.4L12 1.5 8.6 9.2l-5-4.4z" fill="currentColor"/><rect x="2" y="16.6" width="20" height="2.4" rx="1" fill="currentColor"/><circle cx="12" cy="1.6" r="1.4" fill="#fbf7ea"/><circle cx="3.6" cy="4.8" r="1.1" fill="#fbf7ea"/><circle cx="20.4" cy="4.8" r="1.1" fill="#fbf7ea"/></svg><span class="faisca f1">✦</span><span class="faisca f2">✦</span><span class="faisca f3">✦</span></span>`;
   gradeCanvas.innerHTML = videosCanvas.map((v, i) => {
     const rotulo = `Assistir ao vídeo de ${esc(v.perfil)} no ${esc(v.rede)}, ${esc(formataViews(v.views))} de views`;
     /* sem o arquivo .mp4, o cartão mostra a capa e abre o post no Instagram */
@@ -2275,6 +2374,7 @@ const DEPOIMENTOS = [
             <img src="${esc(v.capa)}" alt="" loading="lazy">${iconePlay}</a>`;
     return `
     <li class="revelar" style="--atraso:${(i % 4) * 0.1}s">
+      ${i === 0 ? coroaTopo : ''}
       <article class="trabalho video-canvas${i === 0 ? ' mais-visto' : ''}">
         <div class="ph ph-video">
           ${midia}
