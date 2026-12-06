@@ -74,6 +74,7 @@
     transcricao: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
     cupom: '<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M14 5v2M14 11v2M14 17v2"/>',
+    artistico: '<path d="M5 4h14v6.5a7 7 0 0 1-14 0z"/><path d="M8.5 9h2M13.5 9h2M9.5 13.5a3.5 3.5 0 0 0 5 0"/>',
     varinha: '<path d="M4 20 15 9"/><path d="M17 3v3M15.5 4.5h3M20 8v2M19 9h2M12 4v1.5M11.25 4.75h1.5"/>'
   };
   const ic = (nome) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ''}</svg>`;
@@ -199,7 +200,7 @@
     if (!faltas.size) { el.hidden = true; el.innerHTML = ''; return; }
     el.innerHTML = `<strong>Faltou alguma coisa no banco de dados</strong>
       <ul>${[...faltas.values()].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-      <p>O resto do painel continua funcionando. Para resolver, rode de novo o arquivo banco.sql no Supabase (SQL Editor) e recarregue esta página.</p>`;
+      <p>O resto do painel continua funcionando. Para resolver, rode de novo o arquivo ${[...faltas.keys()].every((t) => t.startsWith('artistico')) ? 'artistico.sql' : 'banco.sql'} no Supabase (SQL Editor) e recarregue esta página.</p>`;
     el.hidden = false;
   }
 
@@ -248,7 +249,10 @@
   }
 
   /* ---------- 4. DADOS ---------- */
-  const dados = { videos: null, marcas: null, calendario: null, campanhas: null, transcricoes: null, cupons: null, visitas: null, marcados: new Set(), site: null };
+  const dados = { videos: null, marcas: null, calendario: null, campanhas: null, transcricoes: null, cupons: null, visitas: null, marcados: new Set(), site: null,
+    art: { metricas: null, eventos: null, empresas: null } };
+  /* visitas do portfólio artístico (as outras são do portfólio UGC) */
+  const eArtistico = (v) => String(v.pagina || '').startsWith('/artistico');
 
   /* CONTEÚDO DO SITE: lê a parte "SEUS DADOS" do index.html do portfólio
      (vídeos, perfis e views do UGC Canvas). Assim o painel mostra exatamente
@@ -291,6 +295,9 @@
     campanhas: async () => { dados.campanhas = await ler('campanhas'); },
     transcricoes: async () => { dados.transcricoes = await ler('transcricoes'); },
     cupons: async () => { dados.cupons = await ler('cupons'); },
+    art_metricas: async () => { dados.art.metricas = await ler('artistico_metricas'); },
+    art_eventos: async () => { dados.art.eventos = await ler('artistico_eventos'); },
+    art_empresas: async () => { dados.art.empresas = await ler('artistico_empresas'); },
     visitas: carregaVisitas,
     marcados: carregaMarcados,
     site: carregaSite
@@ -401,7 +408,7 @@
 
   function desenhaPortfolio() {
     const el = $('#aba-portfolio');
-    const visitas = dados.visitas || [];
+    const visitas = (dados.visitas || []).filter((v) => !eArtistico(v));
     const videos = (dados.videos || []).slice().sort(ordemVideos);
     const noAr = videos.filter((v) => v.visivel !== false && !v.exemplo && codigoYoutube(v.link));
     /* vídeos que o site mostra hoje pela lista do index.html e que ainda não estão no banco */
@@ -1453,6 +1460,151 @@
   }
 
   /* =========================================================
+     ABA: PORTFÓLIO ARTÍSTICO
+     Visitas do site artístico (as linhas de "visitas" com página /artistico)
+     e três listas simples: métricas, eventos e empresas trabalhadas.
+     ========================================================= */
+  const LINK_ARTISTICO = 'https://waalmeireles.github.io/artistico/';
+  const LISTAS_ART = {
+    metricas: {
+      tabela: 'artistico_metricas', titulo: 'Métricas', botao: 'Adicionar métrica', novo: 'Nova métrica', editar: 'Editar métrica',
+      vazio: 'Anote aqui os números que você quer acompanhar, como seguidores ou views de um vídeo.',
+      colunas: [['nome', 'Métrica'], ['valor', 'Valor'], ['data', 'Anotado em']],
+      campos: [
+        { nome: 'nome', rotulo: 'Métrica', obrigatorio: true, placeholder: 'Ex: Seguidores no Instagram' },
+        { nome: 'valor', rotulo: 'Valor', meia: true, placeholder: 'Ex: 12,4 mil' },
+        { nome: 'data', rotulo: 'Anotado em', tipo: 'date', meia: true },
+        { nome: 'obs', rotulo: 'Observação (opcional)', tipo: 'textarea' }
+      ],
+      ordem: (a, b) => String(b.data || '').localeCompare(String(a.data || ''))
+    },
+    eventos: {
+      tabela: 'artistico_eventos', titulo: 'Eventos', botao: 'Adicionar evento', novo: 'Novo evento', editar: 'Editar evento',
+      vazio: 'Festivais, mostras, apresentações e oficinas que você fez entram aqui.',
+      colunas: [['nome', 'Evento'], ['data', 'Data'], ['local', 'Local']],
+      campos: [
+        { nome: 'nome', rotulo: 'Evento', obrigatorio: true, placeholder: 'Ex: Festival de Teatro de Brasília' },
+        { nome: 'data', rotulo: 'Data', tipo: 'date', meia: true },
+        { nome: 'local', rotulo: 'Local', meia: true, placeholder: 'Cidade ou espaço' },
+        { nome: 'obs', rotulo: 'O que você fez (opcional)', tipo: 'textarea' }
+      ],
+      ordem: (a, b) => String(b.data || '').localeCompare(String(a.data || ''))
+    },
+    empresas: {
+      tabela: 'artistico_empresas', titulo: 'Empresas trabalhadas', botao: 'Adicionar empresa', novo: 'Nova empresa', editar: 'Editar empresa',
+      vazio: 'Companhias, produtoras, grupos e marcas com quem você já trabalhou.',
+      colunas: [['nome', 'Empresa'], ['trabalho', 'O que você fez'], ['periodo', 'Quando']],
+      campos: [
+        { nome: 'nome', rotulo: 'Empresa', obrigatorio: true, placeholder: 'Ex: Cia. Circo Roda Viva' },
+        { nome: 'trabalho', rotulo: 'O que você fez', meia: true, placeholder: 'Ex: atriz, produção' },
+        { nome: 'periodo', rotulo: 'Quando', meia: true, placeholder: 'Ex: 2023 ou 2021 a 2024' },
+        { nome: 'obs', rotulo: 'Observação (opcional)', tipo: 'textarea' }
+      ],
+      ordem: (a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR')
+    }
+  };
+
+  function desenhaArtistico() {
+    const el = $('#aba-artistico');
+    const visitas = (dados.visitas || []).filter(eArtistico);
+    const dias = [];
+    for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); dias.push({ iso: isoLocal(d), dia: d.getDate(), n: 0 }); }
+    const porDia = new Map(dias.map((d) => [d.iso, d]));
+    const origens = new Map();
+    visitas.forEach((v) => {
+      const dia = porDia.get(isoLocal(new Date(v.data)));
+      if (dia) dia.n += 1;
+      const o = (v.origem || 'Direto').trim() || 'Direto';
+      origens.set(o, (origens.get(o) || 0) + 1);
+    });
+    const total14 = dias.reduce((s, d) => s + d.n, 0);
+    const rankOrigens = [...origens.entries()].sort((a, b) => b[1] - a[1]);
+    const semVisitas = dados.visitas === null ? 'Sem dados' : null;
+    const qtd = (k) => (dados.art[k] === null ? 'Sem dados' : dados.art[k].length);
+
+    const cartaoLista = (k) => {
+      const L = LISTAS_ART[k];
+      const linhas = dados.art[k];
+      const celula = (l, c) => (c === 'data' ? (l.data ? dataBR(l.data) : '') : esc(l[c] || ''));
+      return `<div class="cartao" data-lista="${k}">
+        <div class="cartao-titulo"><h2>${L.titulo}</h2>
+          <button type="button" class="botao principal" data-novo>${ic('mais')} ${L.botao}</button></div>
+        ${linhas === null ? semTabela(L.tabela, `Esta parte precisa da tabela "${L.tabela}". Rode o arquivo artistico.sql no Supabase (SQL Editor) e recarregue esta página.`)
+          : linhas.length ? `<div class="tabela-caixa"><table>
+            <thead><tr>${L.colunas.map(([, t]) => `<th>${t}</th>`).join('')}<th class="curto"><span class="sr">Ações</span></th></tr></thead>
+            <tbody>${linhas.slice().sort(L.ordem).map((l) => `<tr data-id="${esc(l.id)}">
+              ${L.colunas.map(([c], i) => `<td${c === 'data' ? ' style="white-space:nowrap"' : ''}>${i === 0 ? `<b style="font-weight:500">${celula(l, c)}</b>${l.obs ? `<span class="sub trunca" title="${esc(l.obs)}">${esc(l.obs)}</span>` : ''}` : celula(l, c)}</td>`).join('')}
+              <td class="curto"><div class="acoes">
+                <button type="button" class="icone-botao" data-edita aria-label="Editar">${ic('editar')}</button>
+                <button type="button" class="icone-botao" data-apaga aria-label="Apagar">${ic('apagar')}</button>
+              </div></td></tr>`).join('')}</tbody></table></div>`
+          : `<p class="vazio">${L.vazio}</p>`}
+      </div>`;
+    };
+
+    el.innerHTML = `
+      <dl class="numeros" style="--colunas:5">
+        <div><dt>Visitas em 14 dias</dt><dd>${semVisitas || total14}</dd></div>
+        <div><dt>Visitas hoje</dt><dd>${semVisitas || dias[dias.length - 1].n}</dd></div>
+        <div><dt>De onde mais vêm</dt><dd>${rankOrigens.length ? `${esc(rankOrigens[0][0])}<small>${plural(rankOrigens[0][1], 'visita', 'visitas')}</small>` : 'Sem dados'}</dd></div>
+        <div><dt>Eventos</dt><dd>${qtd('eventos')}</dd></div>
+        <div><dt>Empresas</dt><dd>${qtd('empresas')}</dd></div>
+      </dl>
+      <div class="duas-colunas">
+        <div class="cartao">
+          <div class="cartao-titulo"><h2>Visitas nos últimos 14 dias</h2>
+            <a class="botao" href="${LINK_ARTISTICO}" target="_blank" rel="noopener">${ic('externo')} Ver o site</a></div>
+          ${dados.visitas === null ? semTabela('visitas') : total14 === 0
+            ? '<p class="vazio">Quando as pessoas visitarem o seu portfólio artístico, cada dia dos últimos 14 vira uma barrinha aqui.</p>'
+            : graficoVisitas(dias)}
+        </div>
+        <div class="cartao">
+          <div class="cartao-titulo"><h2>Por onde chegaram</h2></div>
+          ${dados.visitas === null ? semTabela('visitas') : rankOrigens.length
+            ? `<ul class="origens">${rankOrigens.slice(0, 8).map(([nome, n]) => {
+                const pct = Math.round((n / total14) * 100) || 0;
+                return `<li><span>${esc(nome)}</span><b>${n} <small>(${pct}%)</small></b><span class="trilho"><span style="width:${pct}%"></span></span></li>`;
+              }).join('')}</ul>`
+            : '<p class="vazio">Aqui vai aparecer de onde as pessoas vieram: Instagram, link da bio, Google ou direto pelo endereço.</p>'}
+        </div>
+      </div>
+      ${cartaoLista('metricas')}
+      ${cartaoLista('eventos')}
+      ${cartaoLista('empresas')}`;
+
+    ligaGrafico(el);
+    $$('[data-lista]', el).forEach((cartao) => {
+      const k = cartao.dataset.lista;
+      $('[data-novo]', cartao).addEventListener('click', () => editaArtistico(k));
+      cartao.addEventListener('click', async (e) => {
+        const tr = e.target.closest('tr[data-id]');
+        const l = tr && (dados.art[k] || []).find((x) => String(x.id) === tr.dataset.id);
+        if (!l) return;
+        if (e.target.closest('[data-edita]')) editaArtistico(k, l);
+        else if (e.target.closest('[data-apaga]')) {
+          if (confirm(`Apagar "${l.nome}"? Isso não pode ser desfeito.`) && await grava(LISTAS_ART[k].tabela, 'apagar', null, l.id)) { recado('Apagado.'); recarrega('art_' + k); }
+        }
+      });
+    });
+  }
+
+  function editaArtistico(k, l) {
+    const L = LISTAS_ART[k];
+    const novo = !l;
+    formulario({
+      titulo: novo ? L.novo : L.editar,
+      valores: l || {},
+      campos: L.campos,
+      aoSalvar: async (f) => {
+        const ok = novo ? await grava(L.tabela, 'inserir', f) : await grava(L.tabela, 'alterar', f, l.id);
+        if (ok) { recado(novo ? 'Adicionado.' : 'Salvo.'); recarrega('art_' + k); }
+        return ok;
+      },
+      aoApagar: novo ? null : async () => { const ok = await grava(L.tabela, 'apagar', null, l.id); if (ok) { recado('Apagado.'); recarrega('art_' + k); } return ok; }
+    });
+  }
+
+  /* =========================================================
      ABA 6: TRANSCRIÇÕES
      Guarda vídeos de referência (YouTube, Instagram, TikTok) com o
      roteiro transcrito e as suas observações. A transcrição é feita no
@@ -1694,6 +1846,7 @@
     portfolio: { titulo: 'Portfólio', desenha: desenhaPortfolio },
     marcas: { titulo: 'Marcas', desenha: desenhaMarcas },
     cupons: { titulo: 'Cupons e links', desenha: desenhaCupons },
+    artistico: { titulo: 'Portfólio artístico', desenha: desenhaArtistico },
     calendario: { titulo: 'Calendário', desenha: desenhaCalendario },
     campanhas: { titulo: 'Campanhas', desenha: desenhaCampanhas },
     checklist: { titulo: 'Checklist portfólio', desenha: desenhaChecklist },
