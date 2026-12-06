@@ -636,3 +636,51 @@ dialog.janela.tokscript{width:min(980px,calc(100% - 24px));max-height:calc(100vh
   font-family:inherit;font-weight:600;font-size:12px;letter-spacing:.06em;color:var(--marrom-escuro);
   background:#fff8ec;border:1px dashed var(--dourado);border-radius:6px;padding:2px 8px;white-space:nowrap;
 }
+
+/* =========================================================
+   TEMA MARROM: mais marrom que bege
+   fundo marrom com pontinhos dourados, menu num marrom mais escuro,
+   e os cartões continuam claros para os textos e números lerem bem
+   ========================================================= */
+body{background:var(--marrom)}
+.conteudo{background-image:radial-gradient(rgba(243,210,122,.13) 1px,transparent 1.6px)}
+
+/* menu lateral */
+.menu{background:#3E2B1F;border-right-color:rgba(243,210,122,.18)}
+.menu-topo,.menu-rodape{border-color:rgba(251,247,234,.14)}
+.menu-marca{color:var(--creme-claro)}
+.menu-papel{color:#F3D27A}
+.menu-site,.menu-grupo,.menu-email{color:rgba(251,247,234,.7)}
+.menu-site:hover{color:#F3D27A}
+.menu-item{color:rgba(251,247,234,.9)}
+.menu-item svg.ic{color:rgba(251,247,234,.75)}
+.menu-item:hover{background:rgba(251,247,234,.08)}
+.menu-item.ativo{background:var(--laranja);color:var(--creme-claro)}
+.menu-item.ativo svg.ic{color:var(--creme-claro)}
+.menu-item.ativo::after{color:#F3D27A}
+.menu-sair{color:var(--creme-claro);border-color:rgba(251,247,234,.3)}
+.menu-sair:hover{background:rgba(251,247,234,.08)}
+/* gatinhos e orelhas marrons ganham um contornozinho creme para aparecer no escuro */
+.gato-menu > span[data-desenho],.gato-espia,.avatar-magico .orelha{filter:drop-shadow(0 0 1px rgba(251,247,234,.9)) drop-shadow(0 0 1px rgba(251,247,234,.6))}
+.gato-menu > span[data-desenho]{opacity:1}
+
+/* topo e o que fica direto no fundo marrom */
+.topo h1{color:var(--creme-claro)}
+.abre-menu{color:var(--creme-claro);border-color:rgba(251,247,234,.35)}
+.aba > .nota,.aba > .subtitulo,.ferramentas .nota,.aba > p{color:rgba(251,247,234,.85)}
+.abas-internas{border-bottom-color:rgba(251,247,234,.2)}
+.abas-internas button{color:rgba(251,247,234,.75)}
+.abas-internas button[aria-selected="true"]{color:var(--creme-claro)}
+.segmentos{background:rgba(251,247,234,.14)}
+.segmentos button{color:rgba(251,247,234,.85)}
+.segmentos button[aria-pressed="true"]{background:var(--papel);color:var(--marrom-escuro)}
+.boas-vindas{border-color:rgba(243,210,122,.6);box-shadow:0 14px 30px -18px rgba(20,10,4,.8)}
+.cartao,.numeros,.tabela-caixa,.grade-mes,details.secao{border-color:rgba(243,210,122,.35);box-shadow:0 10px 24px -18px rgba(20,10,4,.75)}
+/* textinhos que ficam direto no fundo marrom (contagem das marcas, mês do calendário, progresso do checklist) */
+.contagem,.mes-nome,.geral b{color:var(--creme-claro)}
+.cartao .contagem,details.secao .contagem,.janela .contagem{color:var(--tinta-suave)}
+.ferramentas .icone-botao{color:var(--creme-claro)}
+.ferramentas .icone-botao:hover{background:rgba(251,247,234,.12);color:var(--creme-claro)}
+.geral .progresso{background:rgba(251,247,234,.2)}
+.chips button[aria-pressed="true"]{background:var(--laranja);color:var(--creme-claro)}
+.revisar label.nota{color:rgba(251,247,234,.85)}
