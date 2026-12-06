@@ -10,6 +10,9 @@
      data-cabecalho seletor do cabeçalho, onde o pisca-pisca fica pendurado
      data-rodape    seletor do rodapé, antes do qual entra a faixa de Natal
      data-fonte     fonte da frase "Feliz Natal"
+     data-cores     cores do site trocadas pelas de Natal (ex: --rosa:#c0392b;--verde:#1f5c3d)
+     data-logo      seletor do nome no topo, que ganha um gorro de Papai Noel
+     data-presentes seletor das seções que ganham uma caixinha de presente num cantinho
    ===================================================================== */
 (function () {
   'use strict';
@@ -129,6 +132,31 @@
       '<rect x="50" y="26" width="6" height="26" fill="' + BRANCO + '"/><circle cx="53" cy="24" r="4" fill="' + BRANCO + '"/></svg>';
   }
 
+  /* caixinha de presente sozinha, para espalhar pelas seções */
+  var CAIXAS = [
+    [VERMELHO, VERMELHO_ESC, DOURADO], [VERDE, VERDE_ESC, VERMELHO], [DOURADO, '#b98b2c', VERMELHO],
+    [BRANCO, '#e4ddd0', VERMELHO], [VERMELHO, VERMELHO_ESC, BRANCO], [VERDE, VERDE_ESC, DOURADO]
+  ];
+  function caixinha(n) {
+    var c = CAIXAS[n % CAIXAS.length];
+    return '<svg viewBox="0 0 50 54" aria-hidden="true">' +
+      '<rect x="6" y="22" width="38" height="30" rx="2.5" fill="' + c[0] + '" stroke="rgba(0,0,0,.08)"/>' +
+      '<rect x="3" y="15" width="44" height="10" rx="2.5" fill="' + c[1] + '"/>' +
+      '<rect x="22" y="15" width="6" height="37" fill="' + c[2] + '"/>' +
+      '<ellipse cx="17" cy="11" rx="8" ry="4.6" transform="rotate(-22 17 11)" fill="none" stroke="' + c[2] + '" stroke-width="3.4"/>' +
+      '<ellipse cx="33" cy="11" rx="8" ry="4.6" transform="rotate(22 33 11)" fill="none" stroke="' + c[2] + '" stroke-width="3.4"/>' +
+      '<circle cx="25" cy="14" r="3.4" fill="' + c[2] + '"/></svg>';
+  }
+
+  /* gorro de Papai Noel para pendurar no nome do topo */
+  function gorro() {
+    return '<svg viewBox="0 0 60 46" aria-hidden="true">' +
+      '<path d="M8 36 Q14 6 38 6 Q52 8 54 26 L48 30 Q46 18 38 16 Q46 30 50 36 Z" fill="' + VERMELHO + '"/>' +
+      '<path d="M38 16 Q46 30 50 36 L44 36 Q40 26 38 16 Z" fill="' + VERMELHO_ESC + '" opacity=".5"/>' +
+      '<rect x="4" y="33" width="50" height="11" rx="5.5" fill="' + BRANCO + '" stroke="#dfe6ee"/>' +
+      '<circle cx="52" cy="29" r="6" fill="' + BRANCO + '" stroke="#dfe6ee"/></svg>';
+  }
+
   function treno() {
     return '<svg viewBox="0 0 330 110" aria-hidden="true">' +
       /* rena */
@@ -164,6 +192,14 @@
 
   /* ---------- estilos ---------- */
   var css = '' +
+    /* cores de Natal: troca as cores do próprio site (vermelho, verde) só enquanto durar o Natal */
+    (d.cores ? ':root{' + d.cores + '}' : '') +
+    '.natal-caixa{position:absolute;z-index:3;width:clamp(34px,4.2vw,54px);pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.18))}' +
+    '.natal-caixa svg{display:block;width:100%;animation:natal-mexe 4s ease-in-out infinite;transform-origin:50% 100%}' +
+    '.natal-caixa.dupla{width:clamp(48px,6vw,76px)}' +
+    '@keyframes natal-mexe{0%,86%,100%{transform:rotate(0)}89%{transform:rotate(-7deg)}92%{transform:rotate(6deg)}95%{transform:rotate(-3deg)}}' +
+    '.natal-gorro{position:absolute;left:-.55em;top:-.62em;width:1.25em;transform:rotate(-24deg);pointer-events:none;z-index:2}' +
+    '.natal-gorro svg{display:block;width:100%}' +
     '.natal-neve{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:' + Z + '}' +
     '.natal-pisca{position:absolute;left:0;right:0;top:100%;height:34px;pointer-events:none;overflow:visible;z-index:1}' +
     '.natal-pisca svg{display:block;width:100%;height:34px;overflow:visible}' +
@@ -194,7 +230,7 @@
     '@keyframes natal-pula{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(-10px)}}' +
     '@media (max-width:600px){.n-so-pc{display:none}.natal-espia{width:48px}}' +
     '@media (max-width:400px){.n-p3{display:none}.natal-palco{gap:4px}}' +
-    '@media (prefers-reduced-motion:reduce){.natal-pisca .lamp,.natal-palco svg,.natal-treno svg{animation:none!important}}';
+    '@media (prefers-reduced-motion:reduce){.natal-pisca .lamp,.natal-palco svg,.natal-treno svg,.natal-caixa svg{animation:none!important}}';
   var estilo = document.createElement('style');
   estilo.id = 'natal-estilos';
   estilo.textContent = css;
@@ -231,6 +267,35 @@
       desenhaPisca();
       var tPisca;
       window.addEventListener('resize', function () { clearTimeout(tPisca); tPisca = setTimeout(desenhaPisca, 200); });
+    }
+
+    /* ---------- gorro de Papai Noel no nome do topo ---------- */
+    var logo = d.logo && document.querySelector(d.logo);
+    if (logo) {
+      if (getComputedStyle(logo).position === 'static') logo.style.position = 'relative';
+      var g = document.createElement('span');
+      g.className = 'natal-gorro';
+      g.setAttribute('aria-hidden', 'true');
+      g.innerHTML = gorro();
+      logo.appendChild(g);
+    }
+
+    /* ---------- caixinhas de presente espalhadas pelas seções ---------- */
+    if (d.presentes) {
+      var LUGARES = [
+        'top:14px;right:max(14px,3vw)', 'bottom:10px;left:max(10px,2vw)', 'top:18px;left:max(12px,2.4vw)', 'bottom:12px;right:max(12px,2.6vw)'
+      ];
+      [].forEach.call(document.querySelectorAll(d.presentes), function (sec, i) {
+        if (getComputedStyle(sec).position === 'static') sec.style.position = 'relative';
+        var cx = document.createElement('span');
+        var dupla = i % 3 === 1;
+        cx.className = 'natal-caixa' + (dupla ? ' dupla' : '');
+        cx.setAttribute('aria-hidden', 'true');
+        cx.style.cssText = LUGARES[i % LUGARES.length];
+        cx.innerHTML = dupla ? presentes() : caixinha(i);
+        cx.firstChild.style.animationDelay = (i * 0.7 % 4).toFixed(1) + 's';
+        sec.appendChild(cx);
+      });
     }
 
     /* ---------- faixa de Natal antes do rodapé ---------- */
@@ -271,7 +336,7 @@
     }
     function novoFloco(qualquerAltura) {
       return { x: Math.random() * W, y: qualquerAltura ? Math.random() * H : -8, r: 1.4 + Math.random() * 2.6,
-        v: 0.35 + Math.random() * 0.9, fase: Math.random() * 6.28, balanco: 0.3 + Math.random() * 0.8 };
+        v: 0.35 + Math.random() * 0.9, fase: Math.random() * 6.28, balanco: 0.3 + Math.random() * 0.8, cristal: Math.random() < 0.18 };
     }
     ajusta();
     window.addEventListener('resize', ajusta);
@@ -281,6 +346,19 @@
         var f = flocos[i];
         f.y += f.v; f.fase += 0.012; f.x += Math.sin(f.fase) * f.balanco * 0.5;
         if (f.y > H + 8) { flocos[i] = novoFloco(false); continue; }
+        if (f.cristal) { /* floquinho em forma de estrela de seis pontas */
+          var R = f.r * 2.4;
+          ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.fase * 0.6);
+          ctx.strokeStyle = 'rgba(120,150,180,.55)'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+          for (var k = 0; k < 2; k++) {
+            ctx.beginPath();
+            for (var b = 0; b < 3; b++) { var a = b * Math.PI / 3; ctx.moveTo(-Math.cos(a) * R, -Math.sin(a) * R); ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R); }
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,255,255,.98)'; ctx.lineWidth = 1.4;
+          }
+          ctx.restore();
+          continue;
+        }
         ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283);
         ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
         ctx.lineWidth = 0.8; ctx.strokeStyle = 'rgba(120,150,180,.45)'; ctx.stroke();
