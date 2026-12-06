@@ -74,6 +74,7 @@
     transcricao: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
     cupom: '<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/><path d="M14 5v2M14 11v2M14 17v2"/>',
+    pagamentos: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/>',
     artistico: '<path d="M5 4h14v6.5a7 7 0 0 1-14 0z"/><path d="M8.5 9h2M13.5 9h2M9.5 13.5a3.5 3.5 0 0 0 5 0"/>',
     varinha: '<path d="M4 20 15 9"/><path d="M17 3v3M15.5 4.5h3M20 8v2M19 9h2M12 4v1.5M11.25 4.75h1.5"/>'
   };
@@ -1467,6 +1468,19 @@
      da página inicial fica com origem "Dentro do site": conta para a
      linguagem, mas não como uma visita nova.
      ========================================================= */
+  /* =========================================================
+     ABA: PAGAMENTOS
+     Os pagamentos ficam no site Agenda Criativa; esta aba leva até lá.
+     ========================================================= */
+  const LINK_PAGAMENTOS = 'https://agenda-criativa-front.vercel.app/painel';
+  function desenhaPagamentos() {
+    $('#aba-pagamentos').innerHTML = `<div class="cartao">
+        <div class="cartao-titulo"><h2>Meus pagamentos</h2></div>
+        <p class="nota" style="margin-bottom:14px">Os seus pagamentos ficam no painel da Agenda Criativa. O botão abre ele numa aba nova, e este painel continua aberto aqui.</p>
+        <a class="botao principal" href="${LINK_PAGAMENTOS}" target="_blank" rel="noopener">${ic('externo')} Abrir meu painel de pagamentos</a>
+      </div>`;
+  }
+
   const LINK_ARTISTICO = 'https://waalmeireles.github.io/artistico/';
   const LINGUAGENS = [['performance', 'Performance'], ['teatro', 'Teatro'], ['circo', 'Circo']];
   const DENTRO_DO_SITE = 'Dentro do site';
@@ -1858,6 +1872,7 @@
     marcas: { titulo: 'Marcas', desenha: desenhaMarcas },
     cupons: { titulo: 'Cupons e links', desenha: desenhaCupons },
     artistico: { titulo: 'Portfólio artístico', desenha: desenhaArtistico },
+    pagamentos: { titulo: 'Pagamentos', desenha: desenhaPagamentos },
     calendario: { titulo: 'Calendário', desenha: desenhaCalendario },
     campanhas: { titulo: 'Campanhas', desenha: desenhaCampanhas },
     checklist: { titulo: 'Checklist portfólio', desenha: desenhaChecklist },
