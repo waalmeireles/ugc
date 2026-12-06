@@ -2055,7 +2055,7 @@ const DEPOIMENTOS = [
     <li class="item-trab nicho-${esc(t.nicho)}">
       <article class="trabalho">
         <div class="ph ph-video">
-          <button type="button" class="tocar-video" data-video="${esc(t.video)}" aria-label="Assistir ao vídeo ${esc(t.nome)}, nicho ${esc(nichoNome(t.nicho))}">
+          <button type="button" class="tocar-video" data-video="${esc(t.video)}" data-nome="${esc(t.nome)}" aria-label="Assistir ao vídeo ${esc(t.nome)}, nicho ${esc(nichoNome(t.nicho))}">
             <img src="capas-nichos/${esc(t.video)}.jpg" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${esc(t.video)}/oardefault.jpg'">
             <span class="icone-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
           </button>
@@ -2105,12 +2105,21 @@ const DEPOIMENTOS = [
   }
 
   blocosNichos.querySelectorAll('.ph-video').forEach((ph) => {
-    ph.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') iniciaVideo(ph, true); });
+    const botao = ph.querySelector('.tocar-video');
+    const conta = () => contaVideo(botao.dataset.video, botao.dataset.nome, 'Nichos');
+    let espera; /* a prévia com o mouse só conta depois de 3 segundos assistindo */
+    ph.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      iniciaVideo(ph, true);
+      clearTimeout(espera);
+      espera = setTimeout(conta, 3000);
+    });
     ph.addEventListener('pointerleave', (e) => {
+      clearTimeout(espera);
       const iframe = ph.querySelector('iframe');
       if (e.pointerType === 'mouse' && iframe) comandoVideo(iframe, 'pauseVideo');
     });
-    ph.querySelector('.tocar-video').addEventListener('click', () => iniciaVideo(ph, false));
+    botao.addEventListener('click', () => { iniciaVideo(ph, false); conta(); });
   });
 
   /* ---------- Carrosséis (um por nicho) ---------- */
@@ -2135,6 +2144,23 @@ const DEPOIMENTOS = [
   /* ---------- Vídeos: tocam no próprio cartão ----------
      Com o mouse: começa sem som ao passar por cima e pausa ao sair.
      No celular ou teclado: toca ao tocar/clicar no play. */
+  /* VÍDEOS MAIS VISTOS: cada play vai para a tabela "videos_vistos" do banco, e o painel mostra
+     o ranking. Conta o play pelo botão (toque ou clique) ou 3 segundos de prévia com o mouse.
+     Cada vídeo conta uma vez por visita, e o navegador da Wal não conta. Não guarda nada de quem assistiu. */
+  const contaVideo = (video, nome, secao) => {
+    if (!video) return;
+    try {
+      if (localStorage.getItem('wal-nao-contar-visita')) return;
+      const chave = 'wal-video:' + video;
+      if (sessionStorage.getItem(chave)) return;
+      sessionStorage.setItem(chave, '1');
+    } catch (_) { /* navegador sem armazenamento: conta normalmente */ }
+    if (!window.banco) return;
+    window.banco.from('videos_vistos')
+      .insert({ video: String(video).slice(0, 200), nome: nome ? String(nome).slice(0, 200) : null, secao })
+      .then(() => {}, () => {});
+  };
+
   const comandoVideo = (iframe, func) =>
     iframe.contentWindow && iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
 
@@ -2411,19 +2437,29 @@ const DEPOIMENTOS = [
     atualiza();
   }
 
-  gradeCanvas.querySelectorAll('.ph-video').forEach((caixa) => {
+  gradeCanvas.querySelectorAll('.ph-video').forEach((caixa, i) => {
+    const v = videosCanvas[i];
+    const conta = () => v && contaVideo(v.video || v.link, `${v.perfil} · ${v.rede}`, 'UGC Canvas');
     const video = $('video', caixa);
-    if (!video) return; /* cartão que abre o Instagram: não tem vídeo para tocar aqui */
     const botao = $('.tocar-video', caixa);
+    if (!video) { /* cartão que abre o Instagram: conta quando a pessoa abre o post */
+      if (botao) botao.addEventListener('click', conta);
+      return;
+    }
+    let espera;
     caixa.addEventListener('pointerenter', (e) => {
       if (e.pointerType !== 'mouse' || video.controls) return;
       video.muted = true;
       video.play().catch(() => {});
+      clearTimeout(espera);
+      espera = setTimeout(conta, 3000);
     });
     caixa.addEventListener('pointerleave', (e) => {
+      clearTimeout(espera);
       if (e.pointerType === 'mouse' && !video.controls) video.pause();
     });
     botao.addEventListener('click', () => {
+      conta();
       /* pausa os outros vídeos em destaque para não tocarem juntos */
       gradeCanvas.querySelectorAll('video').forEach((outro) => { if (outro !== video) outro.pause(); });
       video.muted = false;
@@ -2438,7 +2474,9 @@ const DEPOIMENTOS = [
      o vídeo do YouTube toca ali mesmo (só funciona com o site publicado). */
   const pastaAberta = $('#pasta-aberta');
   const listaPasta = $('.pasta-videos', pastaAberta);
+  let pastaAtual = null;
   const abrePasta = (p) => {
+    pastaAtual = p;
     $('.perfil-foto', pastaAberta).innerHTML = fotoPerfil(p);
     $('#pasta-aberta-titulo').textContent = p.perfil;
     const partes = [p.persona, p.campanha ? `campanha ${p.campanha}` : '', 'encerrada'].filter(Boolean);
@@ -2474,6 +2512,10 @@ const DEPOIMENTOS = [
     listaPasta.querySelectorAll('iframe').forEach((f) => f.remove());
     listaPasta.querySelectorAll('[data-youtube]').forEach((b) => { b.hidden = false; });
     const id = encodeURIComponent(botao.dataset.youtube);
+    if (pastaAtual) {
+      const n = [...listaPasta.querySelectorAll('[data-youtube]')].indexOf(botao) + 1;
+      contaVideo(botao.dataset.youtube, [pastaAtual.perfil, pastaAtual.campanha, `vídeo ${n}`].filter(Boolean).join(' · '), 'Pastas');
+    }
     const origem = location.protocol.startsWith('http') ? `&origin=${encodeURIComponent(location.origin)}` : '';
     const iframe = document.createElement('iframe');
     iframe.src = `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&rel=0${origem}`;

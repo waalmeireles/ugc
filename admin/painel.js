@@ -202,7 +202,7 @@
     if (!faltas.size) { el.hidden = true; el.innerHTML = ''; return; }
     el.innerHTML = `<strong>Faltou alguma coisa no banco de dados</strong>
       <ul>${[...faltas.values()].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-      <p>O resto do painel continua funcionando. Para resolver, rode de novo o arquivo ${[...faltas.keys()].every((t) => t === 'sites') ? 'sites.sql' : [...faltas.keys()].every((t) => t.startsWith('artistico')) ? 'artistico.sql' : 'banco.sql'} no Supabase (SQL Editor) e recarregue esta página.</p>`;
+      <p>O resto do painel continua funcionando. Para resolver, rode de novo o arquivo ${[...faltas.keys()].every((t) => t === 'sites') ? 'sites.sql' : [...faltas.keys()].every((t) => t === 'videos_vistos') ? 'videos_vistos.sql' : [...faltas.keys()].every((t) => t.startsWith('artistico')) ? 'artistico.sql' : 'banco.sql'} no Supabase (SQL Editor) e recarregue esta página.</p>`;
     el.hidden = false;
   }
 
@@ -251,7 +251,7 @@
   }
 
   /* ---------- 4. DADOS ---------- */
-  const dados = { videos: null, marcas: null, calendario: null, campanhas: null, transcricoes: null, cupons: null, visitas: null, marcados: new Set(), site: null, sites: null,
+  const dados = { videos: null, marcas: null, calendario: null, campanhas: null, transcricoes: null, cupons: null, visitas: null, marcados: new Set(), site: null, sites: null, vistos: null,
     art: { eventos: null, empresas: null } };
   /* visitas do portfólio artístico (as outras são do portfólio UGC) */
   const eArtistico = (v) => String(v.pagina || '').startsWith('/artistico');
@@ -298,6 +298,7 @@
     transcricoes: async () => { dados.transcricoes = await ler('transcricoes'); },
     cupons: async () => { dados.cupons = await ler('cupons'); },
     sites: async () => { dados.sites = await ler('sites'); },
+    vistos: async () => { dados.vistos = await ler('videos_vistos', (q) => q.order('data')); },
     art_eventos: async () => { dados.art.eventos = await ler('artistico_eventos'); },
     art_empresas: async () => { dados.art.empresas = await ler('artistico_empresas'); },
     visitas: carregaVisitas,
@@ -467,6 +468,7 @@
             : '<p class="vazio">Aqui vai aparecer de onde as pessoas vieram: Instagram, link da bio, Google ou direto pelo endereço.</p>'}
         </div>
       </div>
+      ${cartaoMaisVistos()}
       <div class="cartao">
         <div class="cartao-titulo">
           <h2>Meus vídeos</h2>
@@ -488,6 +490,42 @@
     if (importa) importa.addEventListener('click', () => importaVideosDoSite(importa));
     ligaGrafico(el);
     ligaTabelaVideos(el);
+    el.querySelectorAll('[data-periodo-vistos]').forEach((b) => b.addEventListener('click', () => {
+      periodoVistos = Number(b.dataset.periodoVistos);
+      desenha();
+    }));
+  }
+
+  /* VÍDEOS MAIS VISTOS: cada play no portfólio vira uma linha em "videos_vistos"
+     (o index.html anota). Aqui vira um ranking, dos últimos 30 dias ou desde o começo. */
+  let periodoVistos = 30;
+  function cartaoMaisVistos() {
+    const titulo = '<h2>Vídeos mais vistos no portfólio</h2>';
+    if (dados.vistos === null) {
+      return `<div class="cartao"><div class="cartao-titulo">${titulo}</div>${semTabela('videos_vistos', 'Esta parte precisa da tabela "videos_vistos". Rode o arquivo videos_vistos.sql no Supabase (SQL Editor) e recarregue esta página.')}</div>`;
+    }
+    const desde = new Date(); desde.setHours(0, 0, 0, 0); desde.setDate(desde.getDate() - (periodoVistos - 1));
+    const linhas = periodoVistos ? dados.vistos.filter((v) => new Date(v.data) >= desde) : dados.vistos;
+    const porVideo = new Map();
+    linhas.forEach((v) => {
+      const r = porVideo.get(v.video) || { nome: v.nome, secao: v.secao, n: 0 };
+      r.n += 1;
+      if (v.nome) r.nome = v.nome; /* fica o nome mais recente */
+      porVideo.set(v.video, r);
+    });
+    const rank = [...porVideo.values()].sort((a, b) => b.n - a.n).slice(0, 10);
+    const maior = rank.length ? rank[0].n : 0;
+    const botoes = [[30, '30 dias'], [0, 'Desde o começo']].map(([p, t]) =>
+      `<button type="button" class="botao${periodoVistos === p ? ' principal' : ''}" data-periodo-vistos="${p}" aria-pressed="${periodoVistos === p}">${t}</button>`).join('');
+    return `<div class="cartao">
+      <div class="cartao-titulo">${titulo}<div class="acoes">${botoes}</div></div>
+      ${rank.length ? `<p class="nota" style="margin-bottom:10px">O mais visto${periodoVistos ? ' nos últimos 30 dias' : ''}: <b>${esc(rank[0].nome || 'Vídeo sem nome')}</b>, com ${plural(rank[0].n, 'play', 'plays')}. Conta quem dá play ou assiste 3 segundos da prévia, uma vez por visita. As suas visitas não contam.</p>
+        <ul class="origens">${rank.map((r) => {
+          const pct = Math.round((r.n / maior) * 100) || 0;
+          return `<li><span>${esc(r.nome || 'Vídeo sem nome')}${r.secao ? ` <small>· ${esc(r.secao)}</small>` : ''}</span><b>${r.n}</b><span class="trilho"><span style="width:${pct}%"></span></span></li>`;
+        }).join('')}</ul>`
+        : `<p class="vazio">Quando alguém der play num vídeo do seu portfólio, ele aparece aqui, do mais visto para o menos visto.</p>`}
+    </div>`;
   }
 
   async function importaVideosDoSite(botao) {
