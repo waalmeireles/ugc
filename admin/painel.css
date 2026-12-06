@@ -438,3 +438,69 @@ dialog.janela::backdrop{background:rgba(43,30,22,.4)}
   .canvas-numeros dd{font-size:14.5px}
   .canvas .sub{display:none}
 }
+
+/* ===== TRANSCRIÇÕES ===== */
+.transc-novo{margin-bottom:16px}
+.transc-novo label{display:flex;flex-direction:column;gap:2px;margin-bottom:8px;font-size:13px;color:var(--marrom-escuro)}
+.transc-novo label b{font-weight:600;font-size:13.5px}
+.transc-novo-linha{display:flex;gap:8px}
+.transc-novo-linha .campo{flex:1;min-width:0}
+.transc-novo .erro-janela{margin:8px 0 0}
+.transc-grade{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:16px;align-items:start}
+.transc-lista{display:flex;flex-direction:column;gap:8px;position:sticky;top:16px}
+.transc-lista .busca{flex:none}
+.transc-lista .busca input{width:100%;padding-left:32px}
+.transc-lista ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 230px);overflow:auto}
+.transc-item{
+  width:100%;text-align:left;display:flex;flex-direction:column;gap:5px;padding:10px 12px;cursor:pointer;
+  background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio-p);
+}
+.transc-item:hover{border-color:var(--linha-forte)}
+.transc-item.ativo{border-color:var(--laranja);box-shadow:inset 3px 0 0 var(--laranja)}
+.transc-item-nome{font-size:13px;font-weight:500;color:var(--marrom-escuro);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.transc-item-info{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--tinta-suave)}
+.transc-ok{color:var(--verde)}
+.transc-falta{color:var(--amarelo)}
+.transc-data{margin-left:auto}
+.plat-youtube{background:#f9dcd8;color:#8c2a1f}
+.plat-instagram{background:#f6dbe8;color:#7d2a55}
+.plat-tiktok{background:#dfe6ea;color:#2b3d47}
+.plat-outra{background:var(--cinza-fundo);color:var(--cinza)}
+.transc-cartao{margin-top:0}
+.transc-topo{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.transc-titulo{flex:1 1 220px;font-weight:500}
+.transc-topo .acoes{gap:8px;flex-wrap:wrap}
+.transc-corpo{display:grid;grid-template-columns:minmax(200px,280px) minmax(0,1fr);gap:18px;align-items:start}
+.transc-video iframe,.transc-sem-video{
+  display:block;width:100%;aspect-ratio:9/16;max-height:520px;border:0;border-radius:var(--raio-p);background:var(--tinta);
+}
+.transc-sem-video{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;background:var(--creme-claro);border:1px dashed var(--linha-forte);color:var(--tinta-suave);font-size:12.5px}
+.transc-sem-video p{margin:0}
+.transc-link{margin-top:8px;display:flex;gap:6px;align-items:center;min-width:0}
+.transc-link a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.transc-textos{display:flex;flex-direction:column;gap:12px;min-width:0}
+.transc-textos label{display:flex;flex-direction:column;gap:6px}
+.transc-rotulo{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:600;color:var(--marrom-escuro)}
+.transc-textos textarea{width:100%;min-height:260px;resize:vertical;line-height:1.6;font-size:13px}
+.transc-textos textarea.transc-obs{min-height:120px}
+.botao.mini{padding:3px 10px;font-size:12px;font-weight:500}
+.botao.mini svg.ic{width:13px;height:13px}
+.transc-pe{display:flex;align-items:center;gap:10px}
+.transc-estado{flex:1;text-align:right;font-size:12px;color:var(--tinta-suave)}
+.transc-estado.pendente{color:var(--amarelo);font-weight:500}
+@media (max-width:1100px){
+  .transc-corpo{grid-template-columns:1fr}
+  .transc-video{max-width:300px;margin:0 auto;width:100%}
+}
+@media (max-width:900px){
+  .transc-grade{grid-template-columns:minmax(0,1fr)}
+  .transc-lista{position:static}
+  .transc-lista ul{max-height:260px}
+}
+@media (max-width:700px){
+  .transc-novo-linha{flex-direction:column}
+  .transc-topo .acoes{width:100%}
+  .transc-topo .acoes{flex-wrap:nowrap;gap:6px}
+  .transc-topo .acoes .botao{flex:1 1 auto;padding:7px 10px;font-size:12px}
+  .transc-video{max-width:230px}
+}

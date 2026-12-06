@@ -70,7 +70,9 @@
     esquerda: '<path d="M15 5l-7 7 7 7"/>',
     direita: '<path d="M9 5l7 7-7 7"/>',
     fechar: '<path d="M6 6l12 12M18 6 6 18"/>',
-    play: '<path d="M7 5v14l12-7z"/>'
+    play: '<path d="M7 5v14l12-7z"/>',
+    transcricao: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'
   };
   const ic = (nome) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONES[nome] || ''}</svg>`;
   $$('[data-icone]').forEach((el) => { el.outerHTML = ic(el.dataset.icone); });
@@ -165,7 +167,7 @@
   }
 
   /* ---------- 4. DADOS ---------- */
-  const dados = { videos: null, marcas: null, calendario: null, campanhas: null, visitas: null, marcados: new Set(), site: null };
+  const dados = { videos: null, marcas: null, calendario: null, campanhas: null, transcricoes: null, visitas: null, marcados: new Set(), site: null };
 
   /* CONTEÚDO DO SITE: lê a parte "SEUS DADOS" do index.html do portfólio
      (vídeos, perfis e views do UGC Canvas). Assim o painel mostra exatamente
@@ -206,6 +208,7 @@
     marcas: async () => { dados.marcas = await ler('marcas'); },
     calendario: async () => { dados.calendario = await ler('calendario'); },
     campanhas: async () => { dados.campanhas = await ler('campanhas'); },
+    transcricoes: async () => { dados.transcricoes = await ler('transcricoes'); },
     visitas: carregaVisitas,
     marcados: carregaMarcados,
     site: carregaSite
@@ -1214,6 +1217,197 @@
   }
 
   /* =========================================================
+     ABA 6: TRANSCRIÇÕES
+     Guarda vídeos de referência (YouTube, Instagram, TikTok) com o
+     roteiro transcrito e as suas observações. A transcrição é feita no
+     TokScript: o botão abre o site já com o link do vídeo.
+     ========================================================= */
+  const PLATAFORMAS = { youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok', outra: 'Outro site' };
+  const estadoTransc = { atual: null, busca: '', sujo: false };
+
+  /* descobre a plataforma e monta o endereço do vídeo para tocar dentro do painel */
+  function lerLink(link) {
+    const t = String(link || '').trim();
+    const yt = codigoYoutube(t);
+    if (yt && /youtu/i.test(t)) return { plataforma: 'youtube', embed: `https://www.youtube.com/embed/${yt}?rel=0&playsinline=1` };
+    const ig = t.match(/instagram\.com\/(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]+)/i);
+    if (ig) return { plataforma: 'instagram', embed: `https://www.instagram.com/${ig[1].toLowerCase() === 'p' ? 'p' : 'reel'}/${ig[2]}/embed` };
+    if (/tiktok\.com/i.test(t)) {
+      const tk = t.match(/\/video\/(\d+)/);
+      return { plataforma: 'tiktok', embed: tk ? `https://www.tiktok.com/embed/v2/${tk[1]}` : '' };
+    }
+    return { plataforma: 'outra', embed: '' };
+  }
+  const linkTokscript = (link) => 'https://tokscript.com/' + String(link || '').trim();
+  const nomeTransc = (t) => t.titulo || `${PLATAFORMAS[t.plataforma] || 'Vídeo'} de ${dataBR(String(t.criado_em || '').slice(0, 10))}`;
+
+  window.addEventListener('beforeunload', (e) => { if (estadoTransc.sujo) { e.preventDefault(); e.returnValue = ''; } });
+
+  function desenhaTranscricoes() {
+    const el = $('#aba-transcricoes');
+    /* texto não salvo continua na tela quando você vai em outra aba e volta */
+    if (estadoTransc.sujo && $('[data-detalhe]', el)) return;
+    if (dados.transcricoes === null) {
+      el.innerHTML = semTabela('transcricoes', 'Esta aba precisa da tabela "transcricoes" no banco. Rode o arquivo transcricoes.sql no Supabase (SQL Editor) e recarregue esta página.');
+      return;
+    }
+    const todas = dados.transcricoes.slice().sort((a, b) => String(b.criado_em || '').localeCompare(String(a.criado_em || '')));
+    if (estadoTransc.atual && !todas.some((t) => String(t.id) === estadoTransc.atual)) estadoTransc.atual = null;
+    if (!estadoTransc.atual && todas.length) estadoTransc.atual = String(todas[0].id);
+
+    el.innerHTML = `
+      <form class="transc-novo cartao" data-novo novalidate>
+        <label for="transc-link"><b>Novo vídeo de referência</b><span class="nota">Cole o link de um vídeo do YouTube, Instagram ou TikTok.</span></label>
+        <div class="transc-novo-linha">
+          <input class="campo" id="transc-link" type="url" placeholder="https://www.instagram.com/reel/..." autocomplete="off">
+          <button type="submit" class="botao principal">${ic('mais')} Salvar link</button>
+        </div>
+        <p class="erro-janela" hidden></p>
+      </form>
+      <div class="transc-grade">
+        <div class="transc-lista">
+          <label class="busca"><span class="sr">Buscar</span>${ic('busca')}<input type="search" placeholder="Buscar no título, roteiro ou observações" value="${esc(estadoTransc.busca)}" data-busca></label>
+          <ul data-itens></ul>
+        </div>
+        <div class="transc-detalhe" data-detalhe></div>
+      </div>`;
+
+    /* SALVAR LINK NOVO */
+    const formNovo = $('[data-novo]', el);
+    formNovo.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const erro = $('.erro-janela', formNovo);
+      let link = $('#transc-link').value.trim();
+      erro.hidden = true;
+      if (!link) { erro.textContent = 'Cole o link do vídeo primeiro.'; erro.hidden = false; return; }
+      if (!/^https?:\/\//i.test(link)) link = 'https://' + link;
+      if (!sairSemPerder()) return;
+      const id = (crypto.randomUUID && crypto.randomUUID()) || null;
+      const linha = { link, plataforma: lerLink(link).plataforma };
+      if (id) linha.id = id;
+      const botao = $('button[type=submit]', formNovo);
+      botao.disabled = true;
+      const ok = await grava('transcricoes', 'inserir', linha);
+      botao.disabled = false;
+      if (!ok) return;
+      recado('Link salvo. Agora é só transcrever e colar o roteiro.');
+      estadoTransc.atual = id;
+      estadoTransc.busca = '';
+      await recarrega('transcricoes');
+    });
+
+    /* LISTA */
+    const itens = $('[data-itens]', el);
+    const pintaLista = () => {
+      const busca = semAcento(estadoTransc.busca);
+      const filtradas = todas.filter((t) => !busca || [t.titulo, t.roteiro, t.observacoes, t.link].some((c) => semAcento(c).includes(busca)));
+      if (!todas.length) { itens.innerHTML = '<li class="vazio">Nenhum vídeo guardado ainda. Cole um link no campo acima.</li>'; return; }
+      if (!filtradas.length) { itens.innerHTML = '<li class="vazio">Nada encontrado com essa busca.</li>'; return; }
+      itens.innerHTML = filtradas.map((t) => `
+        <li><button type="button" class="transc-item${String(t.id) === estadoTransc.atual ? ' ativo' : ''}" data-id="${esc(t.id)}"${String(t.id) === estadoTransc.atual ? ' aria-current="true"' : ''}>
+          <span class="transc-item-nome">${esc(nomeTransc(t))}</span>
+          <span class="transc-item-info"><span class="pilula sem-ponto plat-${esc(t.plataforma || 'outra')}">${esc(PLATAFORMAS[t.plataforma] || 'Outro site')}</span>
+            ${t.roteiro ? '<span class="transc-ok">com roteiro</span>' : '<span class="transc-falta">sem roteiro</span>'}
+            <span class="transc-data">${dataBR(String(t.criado_em || '').slice(0, 10))}</span></span>
+        </button></li>`).join('');
+    };
+    pintaLista();
+    $('[data-busca]', el).addEventListener('input', (e) => { estadoTransc.busca = e.target.value; pintaLista(); });
+    itens.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-id]');
+      if (!b || b.dataset.id === estadoTransc.atual || !sairSemPerder()) return;
+      estadoTransc.atual = b.dataset.id;
+      pintaLista();
+      pintaDetalhe();
+      if (window.matchMedia('(max-width:900px)').matches) $('[data-detalhe]', el).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    /* DETALHE */
+    const detalhe = $('[data-detalhe]', el);
+    function pintaDetalhe() {
+      estadoTransc.sujo = false;
+      const t = todas.find((x) => String(x.id) === estadoTransc.atual);
+      if (!t) { detalhe.innerHTML = todas.length ? '' : `<div class="cartao"><p class="nota" style="line-height:1.6">Como funciona:<br>1. Cole o link de um vídeo e clique em "Salvar link".<br>2. Clique em "Transcrever no TokScript": ele abre com o seu vídeo.<br>3. Copie a transcrição, volte aqui, cole em "Roteiro" e anote as suas observações.<br>4. Clique em "Salvar".</p></div>`; return; }
+      const info = lerLink(t.link);
+      detalhe.innerHTML = `
+        <div class="cartao transc-cartao">
+          <div class="transc-topo">
+            <input class="campo transc-titulo" data-campo="titulo" value="${esc(t.titulo || '')}" placeholder="Dê um nome (ex: gancho de unboxing)" aria-label="Nome do vídeo">
+            <div class="acoes">
+              <a class="botao principal" href="${esc(linkTokscript(t.link))}" target="_blank" rel="noopener" title="Abre o TokScript já com este vídeo">${ic('transcricao')} Transcrever no TokScript</a>
+              <a class="botao" href="${esc(t.link)}" target="_blank" rel="noopener">${ic('externo')} Abrir vídeo</a>
+            </div>
+          </div>
+          <div class="transc-corpo">
+            <div class="transc-video">
+              ${info.embed
+                ? `<iframe src="${esc(info.embed)}" title="Vídeo de referência" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
+                : `<div class="transc-sem-video"><p>Este link não dá para tocar aqui dentro.</p><a class="botao" href="${esc(t.link)}" target="_blank" rel="noopener">${ic('play')} Assistir no site original</a></div>`}
+              <p class="nota transc-link"><span class="pilula sem-ponto plat-${esc(t.plataforma || 'outra')}">${esc(PLATAFORMAS[t.plataforma] || 'Outro site')}</span> <a class="link-discreto" href="${esc(t.link)}" target="_blank" rel="noopener">${esc(t.link)}</a></p>
+            </div>
+            <div class="transc-textos">
+              <label>
+                <span class="transc-rotulo">Roteiro (transcrição) <button type="button" class="botao mini" data-copiar>${ic('copiar')} Copiar</button></span>
+                <textarea class="campo" data-campo="roteiro" placeholder="Cole aqui a transcrição que o TokScript gerou.">${esc(t.roteiro || '')}</textarea>
+              </label>
+              <label>
+                <span class="transc-rotulo">Observações</span>
+                <textarea class="campo transc-obs" data-campo="observacoes" placeholder="O que chamou atenção: gancho, ritmo, edição, CTA, o que quero aproveitar...">${esc(t.observacoes || '')}</textarea>
+              </label>
+              <div class="transc-pe">
+                <button type="button" class="botao perigo" data-apaga>${ic('apagar')} Apagar</button>
+                <span class="transc-estado" data-estado>${t.atualizado_em ? `Salvo em ${dataBR(String(t.atualizado_em).slice(0, 10))}` : ''}</span>
+                <button type="button" class="botao principal" data-salva>Salvar</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+      const estado = $('[data-estado]', detalhe);
+      $$('[data-campo]', detalhe).forEach((c) => c.addEventListener('input', () => {
+        estadoTransc.sujo = true;
+        estado.textContent = 'Alterações não salvas';
+        estado.classList.add('pendente');
+      }));
+      $('[data-copiar]', detalhe).addEventListener('click', async (e) => {
+        e.preventDefault();
+        const texto = $('[data-campo="roteiro"]', detalhe).value;
+        if (!texto.trim()) { recado('O roteiro ainda está vazio.', true); return; }
+        try { await navigator.clipboard.writeText(texto); recado('Roteiro copiado.'); } catch (_) { recado('Não consegui copiar. Selecione o texto e use Ctrl+C.', true); }
+      });
+      $('[data-salva]', detalhe).addEventListener('click', async (e) => {
+        const valor = (c) => { const v = $(`[data-campo="${c}"]`, detalhe).value.trim(); return v || null; };
+        e.currentTarget.disabled = true;
+        const ok = await grava('transcricoes', 'alterar', {
+          titulo: valor('titulo'), roteiro: valor('roteiro'), observacoes: valor('observacoes'), atualizado_em: new Date().toISOString()
+        }, t.id);
+        if (!ok) { e.currentTarget.disabled = false; return; }
+        estadoTransc.sujo = false;
+        recado('Salvo.');
+        recarrega('transcricoes');
+      });
+      $('[data-apaga]', detalhe).addEventListener('click', async () => {
+        if (!confirm(`Apagar "${nomeTransc(t)}"? O roteiro e as observações somem junto. Isso não pode ser desfeito.`)) return;
+        if (await grava('transcricoes', 'apagar', null, t.id)) {
+          estadoTransc.sujo = false;
+          estadoTransc.atual = null;
+          recado('Apagado.');
+          recarrega('transcricoes');
+        }
+      });
+    }
+    pintaDetalhe();
+  }
+
+  /* se tiver texto não salvo, pergunta antes de trocar de vídeo */
+  function sairSemPerder() {
+    if (!estadoTransc.sujo) return true;
+    if (!confirm('Você mudou o roteiro ou as observações e ainda não salvou. Sair mesmo assim?')) return false;
+    estadoTransc.sujo = false;
+    return true;
+  }
+
+  /* =========================================================
      6. NAVEGAÇÃO ENTRE AS ABAS
      ========================================================= */
   const ABAS = {
@@ -1221,7 +1415,8 @@
     marcas: { titulo: 'Marcas', desenha: desenhaMarcas },
     calendario: { titulo: 'Calendário', desenha: desenhaCalendario },
     campanhas: { titulo: 'Campanhas', desenha: desenhaCampanhas },
-    checklist: { titulo: 'Checklist portfólio', desenha: desenhaChecklist }
+    checklist: { titulo: 'Checklist portfólio', desenha: desenhaChecklist },
+    transcricoes: { titulo: 'Transcrições', desenha: desenhaTranscricoes }
   };
   let dadosProntos = false;
   const abaAtual = () => { const h = location.hash.replace('#', '').split('/')[0]; return ABAS[h] ? h : 'portfolio'; };

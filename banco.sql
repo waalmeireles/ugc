@@ -303,7 +303,30 @@ where not exists (
 
 
 -- ---------------------------------------------------------------------
--- 11. AVISAR O SITE QUE O BANCO MUDOU
+-- 11. TRANSCRIÇÕES (aba Transcrições do painel)
+-- Vídeos de referência com link, roteiro (transcrição) e observações.
+-- Só você lê e escreve.
+-- ---------------------------------------------------------------------
+create table if not exists public.transcricoes (
+  id             uuid primary key default gen_random_uuid(),
+  link           text not null,
+  plataforma     text not null default 'outra'
+                 check (plataforma in ('youtube', 'instagram', 'tiktok', 'outra')),
+  titulo         text,
+  roteiro        text,
+  observacoes    text,
+  criado_em      timestamptz not null default now(),
+  atualizado_em  timestamptz not null default now()
+);
+alter table public.transcricoes enable row level security;
+drop policy if exists "dona faz tudo" on public.transcricoes;
+create policy "dona faz tudo" on public.transcricoes
+  for all to authenticated using ((select public.eh_dona())) with check ((select public.eh_dona()));
+grant select, insert, update, delete on public.transcricoes to authenticated;
+
+
+-- ---------------------------------------------------------------------
+-- 12. AVISAR O SITE QUE O BANCO MUDOU
 -- Faz o Supabase reler as tabelas na hora, sem esperar.
 -- ---------------------------------------------------------------------
 notify pgrst, 'reload schema';
