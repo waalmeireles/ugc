@@ -111,6 +111,8 @@
     'Fechar foto': 'Close photo',
     'Fotos penduradas no varal, deslize para o lado': 'Photos hanging on a clothesline, swipe sideways',
     'deslize pro lado': 'swipe sideways',
+    'Walquíria segurando o hidratante Johnson’s Frutas Vermelhas encostado no rosto, sorrindo de canto': 'Walquíria holding the Johnson’s Red Fruits body lotion against her face, with a half smile',
+    'Walquíria colocando o hidratante Johnson’s Frutas Vermelhas na palma da mão': 'Walquíria pouring the Johnson’s Red Fruits body lotion into her palm',
     'Walquíria segurando a paleta e o iluminador Wonder da Ruby Rose na frente do rosto, sorrindo': 'Walquíria smiling, holding the Ruby Rose Wonder palette and highlighter in front of her face',
     'Walquíria com o perfume Be Verde Escuro na frente do rosto': 'Walquíria with the Be Verde Escuro perfume in front of her face',
     'Walquíria com o gel de limpeza e o hidratante facial Monange': 'Walquíria with the Monange cleansing gel and face moisturizer',
