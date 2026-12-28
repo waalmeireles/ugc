@@ -1989,11 +1989,12 @@ const VIDEOS_CANVAS = [
   { video: '', capa: 'videos-canvas/DgNS-ZZBbyC.jpg', views: 110000,  perfil: '@wal.achados',    rede: 'Instagram', link: 'https://www.instagram.com/p/DgNS-ZZBbyC/' },
   /* ocultado do Instagram em 28/12/2026: agora toca o Short do YouTube (youtube: o código do vídeo) */
   { video: '', youtube: '2-bdTyGUC4c', capa: 'videos-canvas/DcTdIqgIWLi.jpg', views: 1200000, perfil: '@wal.achados', rede: 'Instagram' },
-  { video: 'videos-canvas/tiktok-7618574401759448341.mp4', capa: 'videos-canvas/tiktok-7618574401759448341.jpg', views: 982800,  perfil: '@estudandocomwal',    rede: 'TikTok' },
+  /* a conta do TikTok não existe mais (28/12/2026): os dois do @estudandocomwal tocam o Short do YouTube */
+  { video: '', youtube: 'hLKrNkMRBaY', capa: 'videos-canvas/tiktok-7618574401759448341.jpg', views: 982800, perfil: '@estudandocomwal' },
   { video: 'videos-canvas/DZLhwyOoJT4.mp4',                capa: 'videos-canvas/DZLhwyOoJT4.jpg',                views: 935000,  perfil: '@estudandocomwal',    rede: 'Instagram' },
   { video: 'videos-canvas/DdZFyd6IjBX.mp4',                capa: 'videos-canvas/DdZFyd6IjBX.jpg',                views: 832000,  perfil: '@wal.achados',        rede: 'Instagram' },
   { video: 'videos-canvas/DcBeGgchHFZ.mp4',                capa: 'videos-canvas/DcBeGgchHFZ.jpg',                views: 725000,  perfil: '@wal.achados',        rede: 'Instagram' },
-  { video: 'videos-canvas/tiktok-7628332351843503381.mp4', capa: 'videos-canvas/tiktok-7628332351843503381.jpg', views: 324800,  perfil: '@estudandocomwal',    rede: 'TikTok' },
+  { video: '', youtube: 'P-bXMPgp2Qs', capa: 'videos-canvas/tiktok-7628332351843503381.jpg', views: 324800, perfil: '@estudandocomwal' },
   { video: 'videos-canvas/tiktok-7695817645840452884.mp4', capa: 'videos-canvas/tiktok-7695817645840452884.jpg', views: 105900,  perfil: '@wal.sentiments',     rede: 'TikTok' }
 ];
 
@@ -2408,7 +2409,7 @@ const DEPOIMENTOS = [
   /* coroa grande e brilhando em cima do cartão do mais visto */
   const coroaTopo = `<span class="coroa-topo" aria-hidden="true"><svg viewBox="0 0 24 19"><path d="M2 15.5h20L20.4 4.8l-5 4.4L12 1.5 8.6 9.2l-5-4.4z" fill="currentColor"/><rect x="2" y="16.6" width="20" height="2.4" rx="1" fill="currentColor"/><circle cx="12" cy="1.6" r="1.4" fill="#fbf7ea"/><circle cx="3.6" cy="4.8" r="1.1" fill="#fbf7ea"/><circle cx="20.4" cy="4.8" r="1.1" fill="#fbf7ea"/></svg><span class="faisca f1">✦</span><span class="faisca f2">✦</span><span class="faisca f3">✦</span></span>`;
   gradeCanvas.innerHTML = videosCanvas.map((v, i) => {
-    const rotulo = `Assistir ao vídeo de ${esc(v.perfil)} no ${esc(v.rede)}, ${esc(formataViews(v.views))} de views`;
+    const rotulo = `Assistir ao vídeo de ${esc(v.perfil)}${v.rede ? ` no ${esc(v.rede)}` : ''}, ${esc(formataViews(v.views))} de views`;
     /* sem o arquivo .mp4, o cartão mostra a capa e abre o post no Instagram */
     const midia = v.youtube
       ? `<button type="button" class="tocar-video" data-video="${esc(v.youtube)}" aria-label="${rotulo}">
@@ -2429,7 +2430,7 @@ const DEPOIMENTOS = [
         <div class="video-canvas-info">
           <span class="video-canvas-views">${esc(formataViews(v.views))}</span>
           <span class="video-canvas-rotulo">de views</span>
-          <span class="video-canvas-perfil">${esc(v.perfil)} · ${esc(v.rede)}</span>
+          <span class="video-canvas-perfil">${esc(v.perfil)}${v.rede ? ` · ${esc(v.rede)}` : ''}</span>
         </div>
       </article>
     </li>`;
@@ -2455,7 +2456,7 @@ const DEPOIMENTOS = [
 
   gradeCanvas.querySelectorAll('.ph-video').forEach((caixa, i) => {
     const v = videosCanvas[i];
-    const conta = () => v && contaVideo(v.youtube || v.video || v.link, `${v.perfil} · ${v.rede}`, 'UGC Canvas');
+    const conta = () => v && contaVideo(v.youtube || v.video || v.link, v.rede ? `${v.perfil} · ${v.rede}` : v.perfil, 'UGC Canvas');
     const video = $('video', caixa);
     const botao = $('.tocar-video', caixa);
     if (v && v.youtube) { /* vídeo do YouTube: toca ali mesmo, igual aos vídeos por nicho */
