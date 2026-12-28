@@ -873,6 +873,40 @@ a.tocar-video{display:block}
 }
 .varal-foto button:focus-visible{outline:3px solid var(--dourado);outline-offset:3px}
 .varal-foto img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:3px}
+/* computador: as cordas atravessam a seção de ponta a ponta, sem deslizar,
+   com barriguinha no meio, preguinhos nas pontas e enfeites pendurados entre as fotos */
+.varal.cabe{
+  --largura-varal:min(1480px,100vw - 48px);
+  overflow:visible;width:var(--largura-varal);margin-inline:calc((100% - var(--largura-varal)) / 2);padding:6px 0 8px;
+}
+.varal.cabe .varal-faixa{width:auto;gap:22px}
+.varal.cabe .varal-corda{justify-content:center;gap:clamp(14px,2.4vw,34px);padding:0 clamp(24px,3.4vw,56px)}
+.varal.cabe .varal-corda::before{
+  top:14px;height:25px;border-radius:0;box-shadow:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 25' preserveAspectRatio='none'%3E%3Cpath d='M0 1.5 Q50 45 100 1.5' fill='none' stroke='%23f1dcc0' stroke-width='2.5' stroke-dasharray='6 2.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;
+  filter:drop-shadow(0 2px 1.5px rgba(40,20,8,.35));
+}
+.varal.cabe .varal-corda::after{ /* preguinhos de madeira segurando a corda nas pontas */
+  content:"";position:absolute;left:-6px;right:-6px;top:6px;height:20px;pointer-events:none;
+  background:
+    radial-gradient(circle at 10px 50%,#e0b98a 0 3px,#8a5d38 3.5px 6px,rgba(40,20,8,.25) 6.5px 7.5px,transparent 8px),
+    radial-gradient(circle at calc(100% - 10px) 50%,#e0b98a 0 3px,#8a5d38 3.5px 6px,rgba(40,20,8,.25) 6.5px 7.5px,transparent 8px);
+}
+.varal.cabe .varal-foto{flex:0 1 196px;width:auto;min-width:0;margin-top:var(--queda,0px)}
+.varal-enfeite{
+  position:relative;flex:none;width:0;align-self:flex-start;margin-top:calc(var(--queda,0px) + 15px);
+  display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;
+  color:var(--dourado-claro);font-size:clamp(1.1rem,1.6vw,1.6rem);line-height:1;text-shadow:0 2px 4px rgba(40,20,8,.35);
+}
+.varal-enfeite::before{content:"";display:block;width:1.5px;height:clamp(26px,3vw,44px);margin-bottom:2px;background:rgba(251,247,234,.75)}
+@media (prefers-reduced-motion:no-preference){
+  .varal-enfeite{animation:balanca-enfeite 4s ease-in-out infinite;animation-delay:var(--atraso,0s)}
+}
+@keyframes balanca-enfeite{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+#galeria{padding-bottom:clamp(48px,6vw,80px)}
+.varal.cabe .varal-foto button{padding:6px 6px 18px}
+.varal.cabe .varal-foto button:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 22px 40px -22px rgba(40,20,8,.7)}
+.varal.cabe .varal-foto button{transition:transform .3s ease, box-shadow .3s ease}
 .varal-dica{
   display:flex;align-items:center;justify-content:center;gap:8px;margin:0;
   font-family:var(--manuscrita);font-size:1.35rem;color:var(--verde);
@@ -2235,54 +2269,49 @@ const DEPOIMENTOS = [
      em sequência, com um giro pequeno diferente em cada uma.
      No celular: dois varais que deslizam juntos para o lado, com as fotos presas por pregadores. */
   const galeria = $('#galeria-fotos');
-  const giros = [-2.2, 1.6, -1, 2.4, -1.8, 1.1, 2, -2.6, 0.8, -1.4];
   const girosVaral = [-3, 2.2, -1.4, 3, -2.4, 1.6, -3.2, 2.6];
-  const telaEstreita = window.matchMedia('(max-width: 860px)');
   const telaCelular = window.matchMedia('(max-width: 600px)');
   let galeriaJaApareceu = false;
-  const montaVaral = () => {
-    const metade = Math.ceil(FOTOS.length / 2);
+  /* varal: no celular são 2 cordas compridas para deslizar; no computador as fotos
+     se dividem em cordas iguais (18 fotos = 3 cordas de 6) que cabem na tela inteira */
+  const fotosPorCorda = (n, max) => {
+    for (let c = max; c >= 3; c--) if (n % c === 0) return c;
+    return max;
+  };
+  const montaVaral = (cabe) => {
+    const porCorda = cabe ? fotosPorCorda(FOTOS.length, 6) : Math.ceil(FOTOS.length / 2);
+    /* no computador a corda faz uma barriguinha: quanto mais perto do meio, mais a foto desce */
+    const queda = (x) => (cabe ? Math.round(4 * 22 * x * (1 - x)) : 0);
+    const enfeites = ['✦', '♥', '✿', '♥', '✦'];
     const corda = (lista, inicio) => lista.map((f, j) => {
       const i = inicio + j;
+      const n = lista.length;
+      const enfeite = cabe && j < n - 1
+        ? `<span class="varal-enfeite" aria-hidden="true" style="--queda:${queda((j + 1) / n)}px;--atraso:${(i % 4) * -0.9}s">${enfeites[(i + j) % enfeites.length]}</span>`
+        : '';
       return `
-        <div class="varal-foto" style="--giro:${girosVaral[i % girosVaral.length]}deg;--atraso:${(i % 5) * -1.1}s">
+        <div class="varal-foto" style="--giro:${girosVaral[i % girosVaral.length]}deg;--atraso:${(i % 5) * -1.1}s;--queda:${queda((j + 0.5) / n)}px">
           <button type="button" data-indice="${i}" aria-label="Ampliar foto: ${esc(f.descricao)}">
             <img src="galeria/${esc(f.arquivo)}" alt="" loading="lazy" width="900" height="1200"
                  ${f.posicao ? `style="object-position:${esc(f.posicao)}"` : ''}>
           </button>
-        </div>`;
+        </div>${enfeite}`;
     }).join('');
     galeria.innerHTML = `
       <div class="${galeriaJaApareceu ? '' : 'revelar'}">
-        <div class="varal" tabindex="0" aria-label="Fotos penduradas no varal, deslize para o lado">
+        <div class="varal${cabe ? ' cabe' : ''}" ${cabe ? 'aria-label="Fotos penduradas no varal"' : 'tabindex="0" aria-label="Fotos penduradas no varal, deslize para o lado"'}>
           <div class="varal-faixa">
-            <div class="varal-corda">${corda(FOTOS.slice(0, metade), 0)}</div>
-            <div class="varal-corda">${corda(FOTOS.slice(metade), metade)}</div>
+            ${Array.from({ length: Math.ceil(FOTOS.length / porCorda) }, (_, k) =>
+              `<div class="varal-corda">${corda(FOTOS.slice(k * porCorda, (k + 1) * porCorda), k * porCorda)}</div>`).join('')}
           </div>
         </div>
-        <p class="varal-dica" aria-hidden="true">deslize pro lado <span>→</span></p>
+        ${cabe ? '' : '<p class="varal-dica" aria-hidden="true">deslize pro lado <span>→</span></p>'}
       </div>`;
   };
-  const montaGaleria = () => {
-    galeria.classList.toggle('em-varal', telaCelular.matches);
-    if (telaCelular.matches) { montaVaral(); return; }
-    const nCol = telaEstreita.matches ? 2 : 4;
-    const colunas = Array.from({ length: nCol }, () => []);
-    FOTOS.forEach((f, i) => {
-      const estilo = `--giro:${giros[i % giros.length]}deg;--formato:${esc(f.formato || '3/4')}`;
-      colunas[i % nCol].push(`
-        <div class="${galeriaJaApareceu ? '' : 'revelar'}" style="--atraso:${(i % nCol) * 0.08}s">
-          <button type="button" class="foto-galeria${i % 3 === 1 ? ' com-fita' : ''}" data-indice="${i}"
-                  style="${estilo}" aria-label="Ampliar foto: ${esc(f.descricao)}">
-            <img src="galeria/${esc(f.arquivo)}" alt="" loading="lazy" width="900" height="1200"
-                 ${f.posicao ? `style="object-position:${esc(f.posicao)}"` : ''}>
-          </button>
-        </div>`);
-    });
-    galeria.innerHTML = colunas.map((c) => `<div class="galeria-coluna">${c.join('')}</div>`).join('');
-  };
+  /* a galeria é sempre um varal (antes, no computador, eram 4 colunas) */
+  const montaGaleria = () => montaVaral(!telaCelular.matches);
+  galeria.classList.add('em-varal');
   montaGaleria();
-  telaEstreita.addEventListener('change', () => { galeriaJaApareceu = true; montaGaleria(); });
   telaCelular.addEventListener('change', () => { galeriaJaApareceu = true; montaGaleria(); });
 
   const ampliada = $('#foto-ampliada');
