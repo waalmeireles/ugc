@@ -369,25 +369,9 @@ section{scroll-margin-top:calc(var(--topo) + 8px)}
   box-shadow:0 0 0 3px var(--creme-claro),0 0 0 4.5px var(--rosa);
 }
 .promessas strong{color:var(--verde)}
-/* assinatura centralizada, fechando a seção */
-.sobre-assinatura{text-align:center;margin-top:clamp(40px,5vw,56px)}
-/* foto recortada saindo de um círculo: a parte de cima é livre (o cabelo passa da borda),
-   a de baixo é cortada no formato do círculo */
-/* menos espaço entre a assinatura e o começo dos nichos */
+/* menos espaço entre os vídeos em destaque e o começo dos nichos */
 #sobre{padding-bottom:clamp(16px,3vw,28px)}
 #trabalhos{padding-top:clamp(24px,3.5vw,40px)}
-.foto-recorte{
-  position:relative;width:min(330px,72vw);aspect-ratio:1/1.243;margin:0 auto 18px;
-  border-radius:0 0 50% 50% / 0 0 40.2% 40.2%;overflow:hidden;
-}
-.foto-recorte::before{
-  content:"";position:absolute;left:0;bottom:0;width:100%;aspect-ratio:1;border-radius:50%;
-  background:radial-gradient(circle at 30% 25%,var(--rosa-claro),var(--rosa) 70%);
-  box-shadow:inset 0 0 0 6px var(--creme),inset 0 0 0 7.5px var(--dourado);
-}
-.foto-recorte img{position:absolute;bottom:0;left:-4%;width:108%;height:auto;display:block}
-.sobre-assinatura .assinatura{font-family:var(--manuscrita);font-size:clamp(2.4rem,5vw,3.2rem);color:var(--verde);line-height:1;margin:0}
-.assinatura-sub{font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dourado-texto);margin-top:.4em}
 @media (max-width:860px){
   .sobre-grade{grid-template-columns:1fr}
   .sobre-foto{max-width:460px}
@@ -756,6 +740,16 @@ a.trabalho:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
 
 .cabeca-videos-canvas{text-align:center;margin:clamp(56px,8vw,88px) 0 32px}
 .cabeca-videos-canvas.primeira{margin-top:0}
+/* vídeos em destaque no fim do "Eu sou" */
+.destaques-sobre .cabeca-videos-canvas{margin-top:clamp(56px,7vw,80px);margin-bottom:8px}
+.destaques-sub{margin:.2em 0 0;font-size:.82rem;letter-spacing:.16em;text-transform:uppercase;color:var(--rosa);font-weight:600}
+.destaques-mais{text-align:center;margin:18px 0 0}
+.destaques-mais a{
+  display:inline-flex;align-items:center;gap:.4em;padding:.6em 1.3em;border:1.5px solid var(--rosa);border-radius:999px;
+  color:var(--rosa);font-weight:600;font-size:.92rem;text-decoration:none;background:var(--creme-claro);
+  transition:background .25s ease,color .25s ease;
+}
+.destaques-mais a:hover,.destaques-mais a:focus-visible{background:var(--rosa);color:var(--creme-claro)}
 .cabeca-perfis{margin-top:clamp(64px,9vw,104px)}
 .cabeca-videos-canvas h3{font-size:clamp(1.8rem,3.6vw,2.4rem);color:var(--verde)}
 /* vídeos em destaque: 3 aparecem, o resto passa para o lado (igual aos nichos).
@@ -1170,10 +1164,6 @@ a.tocar-video{display:block}
   .skills dd{font-size:.88rem;line-height:1.5}
   .promessas li{gap:12px;padding:10px 0;font-size:.88rem;line-height:1.45}
   .promessas .num{width:32px;height:32px;font-size:.9rem}
-  .sobre-assinatura{margin-top:30px}
-  .foto-recorte{width:min(240px,64vw);margin-bottom:12px}
-  .sobre-assinatura .assinatura{font-size:2.1rem}
-  .assinatura-sub{font-size:.75rem}
 }
 
 /* peças que só existem no celular: no computador ficam escondidas */
@@ -1549,13 +1539,19 @@ a.tocar-video{display:block}
       </div>
     </div>
 
-    <div class="conteiner sobre-assinatura revelar">
-      <div class="foto-recorte">
-        <img src="sobre-recorte.png" alt="Walquíria Meireles de cabelo cacheado e camiseta branca estampada, olhando para a câmera" width="760" height="875" loading="lazy">
+    <!-- VÍDEOS EM DESTAQUE (prova social): logo depois do "Eu sou", para a marca ver os números sem rolar muito.
+         Os vídeos vêm da lista VIDEOS_CANVAS, lá embaixo. -->
+    <div class="conteiner destaques-sobre" id="destaques">
+      <header class="cabeca-videos-canvas revelar">
+        <span class="script">os que mais bombaram</span>
+        <h3>Vídeos em destaque</h3>
+        <p class="destaques-sub">projetos de UGC Canvas</p>
+        <div class="ornamento" aria-hidden="true">✦</div>
+      </header>
+      <div class="carrossel carrossel-canvas" id="carrossel-canvas">
+        <ul class="videos-canvas" id="videos-canvas"></ul>
       </div>
-      <p class="assinatura">Walquíria Meireles</p>
-      <p class="assinatura-sub">UGC Creator ✦ Brasília</p>
-      <div class="ornamento" aria-hidden="true">✦</div>
+      <p class="destaques-mais revelar"><a href="#meus-numeros">ver mais no UGC Canvas <span aria-hidden="true">↓</span></a></p>
     </div>
   </section>
 
@@ -1648,15 +1644,6 @@ a.tocar-video{display:block}
         <figure><img src="" alt=""></figure>
         <button type="button" class="fechar" aria-label="Fechar print">×</button>
       </dialog>
-
-      <header class="cabeca-videos-canvas revelar">
-        <span class="script">os que mais bombaram</span>
-        <h3>Vídeos em destaque</h3>
-        <div class="ornamento" aria-hidden="true">✦</div>
-      </header>
-      <div class="carrossel carrossel-canvas" id="carrossel-canvas">
-        <ul class="videos-canvas" id="videos-canvas"></ul>
-      </div>
 
       <!-- apresentação do UGC Canvas, logo antes dos perfis -->
       <header class="cabeca cabeca-perfis revelar">

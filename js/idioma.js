@@ -165,6 +165,8 @@
     /* UGC Canvas */
     'os que mais bombaram': 'the biggest hits',
     'Vídeos em destaque': 'Featured videos',
+    'projetos de UGC Canvas': 'UGC Canvas projects',
+    'ver mais no UGC Canvas': 'see more on UGC Canvas',
     'mais visto': 'most viewed',
     'de views': 'views',
     'minha galeria': 'my gallery',
