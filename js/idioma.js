@@ -24,6 +24,11 @@
     /* decoração de Natal (js/natal.js, só até 25/12/2026) */
     'Feliz Natal': 'Merry Christmas',
     'boas festas!': 'happy holidays!',
+    /* decoração de Réveillon (js/reveillon.js, só até 03/01/2027) */
+    'Feliz 2027!': 'Happy 2027!',
+    'Que o novo ano venha cheio de bons conteúdos ✦': 'Here’s to a new year full of great content ✦',
+    'Agenda 2027 aberta': '2027 bookings open',
+    'Feliz Ano Novo': 'Happy New Year',
     'Walquíria Meireles, voltar ao início': 'Walquíria Meireles, back to the top',
     'Abrir menu': 'Open menu',
     'Fechar menu': 'Close menu',
