@@ -538,7 +538,7 @@ a.trabalho:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
 /* COMPUTADOR: perfis ativos pendurados num varal, 2 por corda (o celular continua com o mural) */
 @media (min-width:601px){
   .perfis-grade{
-    display:grid;grid-template-columns:repeat(4,minmax(0,262px));justify-content:center;
+    display:grid;grid-template-columns:repeat(var(--colunas-pc,4),minmax(0,262px));justify-content:center;
     column-gap:0;row-gap:56px;padding-top:6px;
   }
   .perfis-grade > li{position:relative;padding:22px clamp(8px,1.4vw,18px) 0;min-width:0}
@@ -1942,7 +1942,6 @@ const PERFIS_CANVAS = [
       { print: 'encerradas/estudos/19-3mil.jpg',  youtube: 'tYWkuEjqEVk', views: 19300 }
     ] },
   { perfil: '@wal.estuda',          persona: 'Estudos',                 link: 'https://www.instagram.com/wal.estuda/',          foto: 'perfis/wal.estuda.jpg', campanha: 'Retain Cards' },
-  { perfil: '@wal.achados',         persona: 'Achadinhos e promoções',  link: 'https://www.instagram.com/wal.achados/',         foto: 'perfis/wal.achados.jpg', campanha: 'Achar.Promo' },
   { perfil: '@walcreator',          persona: 'Edição',                  link: 'https://www.instagram.com/walcreator/',          foto: 'perfis/walcreator.jpg', campanha: 'Picsart' },
   /* Jobstep: campanha curta, sem views e sem prints (as capas vêm do YouTube) */
   { perfil: '@eu.walmm', persona: 'Carreiras e currículo', link: 'https://www.instagram.com/eu.walmm/', foto: 'perfis/eu.walmm-estudio.jpg',
@@ -1954,6 +1953,17 @@ const PERFIS_CANVAS = [
       { youtube: 'YVeZLbOZX7k' },
       { youtube: 'cCMZiApzhg4' },
       { youtube: 'HAIQPDy3oLQ' }
+    ] },
+  /* Achar.Promo: campanha encerrada em 28/12/2026 (era ativa) */
+  { perfil: '@wal.achados', persona: 'Achadinhos e promoções', link: 'https://www.instagram.com/wal.achados/', foto: 'perfis/wal.achados.jpg',
+    encerrada: true, campanha: 'Achar.Promo', verPerfil: false,
+    videos: [
+      { print: 'encerradas/achados/1-2mi.jpg',   youtube: '2-bdTyGUC4c', views: 1200000 },
+      { print: 'encerradas/achados/895mil.jpg',  youtube: '_RfeqqdfXD4', views: 895000 },
+      { print: 'encerradas/achados/732mil.jpg',  youtube: 'MUrN2-HdoEY', views: 732000 },
+      { print: 'encerradas/achados/82-9mil.jpg', youtube: 'u4cSV5ygwCQ', views: 82900 },
+      { print: 'encerradas/achados/66-3mil.jpg', youtube: 'kY-YZYgTuoI', views: 66300 },
+      { print: 'encerradas/achados/24-7mil.jpg', youtube: 'hHYnsTsZPiY', views: 24700 }
     ] },
   /* campanha PURE encerrada, mas o perfil fica no ar por contrato: sem vídeos, o cartão abre o perfil.
      Fica por último nas pastas encerradas. */
@@ -1976,7 +1986,8 @@ const VIDEOS_CANVAS = [
   { video: '', capa: 'videos-canvas/Df2YbI4Avwp.jpg', views: 302000,  perfil: '@wal.sentiments', rede: 'Instagram', link: 'https://www.instagram.com/reel/Df2YbI4Avwp/' },
   { video: '', capa: 'videos-canvas/DgLrW-gOWn_.jpg', views: 269000,  perfil: '@wal.sentiments', rede: 'Instagram', link: 'https://www.instagram.com/reel/DgLrW-gOWn_/' },
   { video: '', capa: 'videos-canvas/DgNS-ZZBbyC.jpg', views: 110000,  perfil: '@wal.achados',    rede: 'Instagram', link: 'https://www.instagram.com/p/DgNS-ZZBbyC/' },
-  { video: 'videos-canvas/DcTdIqgIWLi.mp4',                capa: 'videos-canvas/DcTdIqgIWLi.jpg',                views: 1200000, perfil: '@wal.achados',        rede: 'Instagram' },
+  /* ocultado do Instagram em 28/12/2026: agora toca o Short do YouTube (youtube: o código do vídeo) */
+  { video: '', youtube: '2-bdTyGUC4c', capa: 'videos-canvas/DcTdIqgIWLi.jpg', views: 1200000, perfil: '@wal.achados', rede: 'Instagram' },
   { video: 'videos-canvas/tiktok-7618574401759448341.mp4', capa: 'videos-canvas/tiktok-7618574401759448341.jpg', views: 982800,  perfil: '@estudandocomwal',    rede: 'TikTok' },
   { video: 'videos-canvas/DZLhwyOoJT4.mp4',                capa: 'videos-canvas/DZLhwyOoJT4.jpg',                views: 935000,  perfil: '@estudandocomwal',    rede: 'Instagram' },
   { video: 'videos-canvas/DdZFyd6IjBX.mp4',                capa: 'videos-canvas/DdZFyd6IjBX.jpg',                views: 832000,  perfil: '@wal.achados',        rede: 'Instagram' },
@@ -2318,6 +2329,7 @@ const DEPOIMENTOS = [
   const perfisAtivos = PERFIS_CANVAS.filter((p) => !p.encerrada);
   const colunasAtivas = colunasIguais(perfisAtivos.length, 4);
   $('#perfis-grade').style.setProperty('--colunas-cel', colunasAtivas);
+  $('#perfis-grade').style.setProperty('--colunas-pc', Math.min(4, perfisAtivos.length));
   $('#perfis-grade').classList.toggle('uma-fileira', colunasAtivas === 4);
   const perfisEncerrados = PERFIS_CANVAS.filter((p) => p.encerrada);
   $('#perfis-grade').innerHTML = perfisAtivos.map((p, i) => {
@@ -2397,7 +2409,10 @@ const DEPOIMENTOS = [
   gradeCanvas.innerHTML = videosCanvas.map((v, i) => {
     const rotulo = `Assistir ao vídeo de ${esc(v.perfil)} no ${esc(v.rede)}, ${esc(formataViews(v.views))} de views`;
     /* sem o arquivo .mp4, o cartão mostra a capa e abre o post no Instagram */
-    const midia = v.video
+    const midia = v.youtube
+      ? `<button type="button" class="tocar-video" data-video="${esc(v.youtube)}" aria-label="${rotulo}">
+            <img src="${esc(v.capa)}" alt="" loading="lazy">${iconePlay}</button>`
+      : v.video
       ? `<video src="${esc(v.video)}" poster="${esc(v.capa)}" preload="none" playsinline loop></video>
           <button type="button" class="tocar-video" aria-label="${rotulo}">${iconePlay}</button>`
       : `<a class="tocar-video" href="${esc(v.link)}" target="_blank" rel="noopener" aria-label="${rotulo} (abre o Instagram)">
@@ -2439,9 +2454,29 @@ const DEPOIMENTOS = [
 
   gradeCanvas.querySelectorAll('.ph-video').forEach((caixa, i) => {
     const v = videosCanvas[i];
-    const conta = () => v && contaVideo(v.video || v.link, `${v.perfil} · ${v.rede}`, 'UGC Canvas');
+    const conta = () => v && contaVideo(v.youtube || v.video || v.link, `${v.perfil} · ${v.rede}`, 'UGC Canvas');
     const video = $('video', caixa);
     const botao = $('.tocar-video', caixa);
+    if (v && v.youtube) { /* vídeo do YouTube: toca ali mesmo, igual aos vídeos por nicho */
+      let espera;
+      caixa.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        iniciaVideo(caixa, true);
+        clearTimeout(espera);
+        espera = setTimeout(conta, 3000);
+      });
+      caixa.addEventListener('pointerleave', (e) => {
+        clearTimeout(espera);
+        const iframe = caixa.querySelector('iframe');
+        if (e.pointerType === 'mouse' && iframe) comandoVideo(iframe, 'pauseVideo');
+      });
+      botao.addEventListener('click', () => {
+        gradeCanvas.querySelectorAll('video').forEach((outro) => outro.pause());
+        iniciaVideo(caixa, false);
+        conta();
+      });
+      return;
+    }
     if (!video) { /* cartão que abre o Instagram: conta quando a pessoa abre o post */
       if (botao) botao.addEventListener('click', conta);
       return;
