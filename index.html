@@ -588,6 +588,7 @@ a.trabalho:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
 /* pastas das campanhas encerradas: os prints aparecem saindo de dentro da pasta */
 .pastas-grade{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:28px 24px}
 .pastas-grade > li{flex:0 1 260px}
+@media (min-width:601px){.pastas-grade{max-width:calc(var(--pastas-colunas,4) * 260px + (var(--pastas-colunas,4) - 1) * 24px + 2px);margin-inline:auto}}
 .pasta{
   position:relative;display:block;width:100%;padding:86px 0 0;border:0;background:none;text-align:center;
   cursor:var(--cursor-mao);color:inherit;
@@ -1963,7 +1964,6 @@ const PERFIS_CANVAS = [
       { print: 'encerradas/estudos/19-3mil.jpg',  youtube: 'tYWkuEjqEVk', views: 19300 }
     ] },
   { perfil: '@wal.estuda',          persona: 'Estudos',                 link: 'https://www.instagram.com/wal.estuda/',          foto: 'perfis/wal.estuda.jpg', campanha: 'Retain Cards' },
-  { perfil: '@speak.wal',           persona: 'Idiomas',                 link: 'https://www.instagram.com/speak.wal/',           foto: 'perfis/speak.wal.jpg', campanha: 'Oddi' },
   { perfil: '@walcreator',          persona: 'Edição',                  link: 'https://www.instagram.com/walcreator/',          foto: 'perfis/walcreator.jpg', campanha: 'Picsart' },
   /* Jobstep: campanha curta, sem views e sem prints (as capas vêm do YouTube) */
   { perfil: '@eu.walmm', persona: 'Carreiras e currículo', link: 'https://www.instagram.com/eu.walmm/', foto: 'perfis/eu.walmm-estudio.jpg',
@@ -1987,6 +1987,10 @@ const PERFIS_CANVAS = [
       { print: 'encerradas/achados/66-3mil.jpg', youtube: 'kY-YZYgTuoI', views: 66300 },
       { print: 'encerradas/achados/24-7mil.jpg', youtube: 'hHYnsTsZPiY', views: 24700 }
     ] },
+  /* Oddi: campanha encerrada em 28/12/2026 (era ativa). Ainda sem vídeos: o cartão-pasta abre o perfil.
+     Quando chegarem os prints e os links do YouTube, acrescentar videos: [...] e verPerfil: false. */
+  { perfil: '@speak.wal', persona: 'Idiomas', link: 'https://www.instagram.com/speak.wal/', foto: 'perfis/speak.wal.jpg',
+    encerrada: true, campanha: 'Oddi' },
   /* campanha PURE encerrada, mas o perfil fica no ar por contrato: sem vídeos, o cartão abre o perfil.
      Fica por último nas pastas encerradas. */
   { perfil: '@datingbywal',         persona: 'Relacionamento',          link: 'https://www.instagram.com/datingbywal/',         foto: 'perfis/datingbywal.jpg',
@@ -2350,6 +2354,8 @@ const DEPOIMENTOS = [
   $('#perfis-grade').style.setProperty('--colunas-pc', Math.min(4, perfisAtivos.length));
   $('#perfis-grade').classList.toggle('uma-fileira', colunasAtivas === 4);
   const perfisEncerrados = PERFIS_CANVAS.filter((p) => p.encerrada);
+  /* pastas: no computador, linhas iguais quando der (6 pastas = 3 e 3) */
+  $('#pastas-grade').style.setProperty('--pastas-colunas', colunasIguais(perfisEncerrados.length, 4));
   $('#perfis-grade').innerHTML = perfisAtivos.map((p, i) => {
     const externo = p.link && p.link !== '#';
     const inicial = p.perfil.replace('@', '').charAt(0).toUpperCase();
